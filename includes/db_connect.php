@@ -130,6 +130,13 @@ try {
             KEY `status` (`status`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
     } catch(PDOException $e) {}
+
+    try { $conn->exec("ALTER TABLE `RetroactiveInvoiceRequests` ADD COLUMN `invoiceId` INT(11) NULL"); } catch(PDOException $e) {}
+    try { $conn->exec("ALTER TABLE `retroactiveinvoicerequests` ADD COLUMN `invoiceId` INT(11) NULL"); } catch(PDOException $e) {}
+    try { $conn->exec("ALTER TABLE `RetroactiveInvoiceRequests` ADD COLUMN `requestType` VARCHAR(50) DEFAULT 'PaidInvoice'"); } catch(PDOException $e) {}
+    try { $conn->exec("ALTER TABLE `retroactiveinvoicerequests` ADD COLUMN `requestType` VARCHAR(50) DEFAULT 'PaidInvoice'"); } catch(PDOException $e) {}
+    try { $conn->exec("ALTER TABLE `RetroactiveInvoiceRequests` ADD COLUMN `slipImage` VARCHAR(255) NULL"); } catch(PDOException $e) {}
+    try { $conn->exec("ALTER TABLE `retroactiveinvoicerequests` ADD COLUMN `slipImage` VARCHAR(255) NULL"); } catch(PDOException $e) {}
 } catch(PDOException $e) {
     echo "Connection failed: " . $e->getMessage();
 }

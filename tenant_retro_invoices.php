@@ -53,6 +53,13 @@ try {
     ");
 } catch(Throwable $e) {}
 
+try { $conn->exec("ALTER TABLE `RetroactiveInvoiceRequests` ADD COLUMN `invoiceId` INT(11) NULL"); } catch(Throwable $e) {}
+try { $conn->exec("ALTER TABLE `retroactiveinvoicerequests` ADD COLUMN `invoiceId` INT(11) NULL"); } catch(Throwable $e) {}
+try { $conn->exec("ALTER TABLE `RetroactiveInvoiceRequests` ADD COLUMN `requestType` VARCHAR(50) DEFAULT 'PaidInvoice'"); } catch(Throwable $e) {}
+try { $conn->exec("ALTER TABLE `retroactiveinvoicerequests` ADD COLUMN `requestType` VARCHAR(50) DEFAULT 'PaidInvoice'"); } catch(Throwable $e) {}
+try { $conn->exec("ALTER TABLE `RetroactiveInvoiceRequests` ADD COLUMN `slipImage` VARCHAR(255) NULL"); } catch(Throwable $e) {}
+try { $conn->exec("ALTER TABLE `retroactiveinvoicerequests` ADD COLUMN `slipImage` VARCHAR(255) NULL"); } catch(Throwable $e) {}
+
 // ดึงข้อมูลห้องพักปัจจุบันของผู้เช่า
 $stmtRoom = $conn->prepare("
     SELECT r.roomId, r.roomNumber, r.roomType, r.floor, r.rentPrice, l.leaseId 

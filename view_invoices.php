@@ -47,6 +47,7 @@ try {
         requestId INT AUTO_INCREMENT PRIMARY KEY,
         tenantId INT NOT NULL,
         roomId INT NOT NULL,
+        invoiceId INT NULL,
         requestedMonth VARCHAR(50) NOT NULL,
         requestType VARCHAR(50) DEFAULT 'PaidInvoice',
         reason TEXT NOT NULL,
@@ -61,6 +62,13 @@ try {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
     ");
 } catch(Throwable $e) {}
+
+try { $conn->exec("ALTER TABLE `RetroactiveInvoiceRequests` ADD COLUMN `invoiceId` INT(11) NULL"); } catch(Throwable $e) {}
+try { $conn->exec("ALTER TABLE `retroactiveinvoicerequests` ADD COLUMN `invoiceId` INT(11) NULL"); } catch(Throwable $e) {}
+try { $conn->exec("ALTER TABLE `RetroactiveInvoiceRequests` ADD COLUMN `requestType` VARCHAR(50) DEFAULT 'PaidInvoice'"); } catch(Throwable $e) {}
+try { $conn->exec("ALTER TABLE `retroactiveinvoicerequests` ADD COLUMN `requestType` VARCHAR(50) DEFAULT 'PaidInvoice'"); } catch(Throwable $e) {}
+try { $conn->exec("ALTER TABLE `RetroactiveInvoiceRequests` ADD COLUMN `slipImage` VARCHAR(255) NULL"); } catch(Throwable $e) {}
+try { $conn->exec("ALTER TABLE `retroactiveinvoicerequests` ADD COLUMN `slipImage` VARCHAR(255) NULL"); } catch(Throwable $e) {}
 $message = "";
 
 
