@@ -3591,21 +3591,31 @@ foreach ($requests as $r) {
 
 
     function openImageModal(url, titleText) {
+        if (!url) return;
+        const preview = document.getElementById('previewImage');
+        const title = document.getElementById('imageTitle');
+        const modal = document.getElementById('imagePreviewModal');
+        if (!preview || !modal) return;
 
+        preview.onerror = null;
+        const cleanUrl = url.trim();
 
+        preview.onerror = function() {
+            if (!this.src.includes('https://jasmin.sourceped.com/')) {
+                const stripped = cleanUrl.replace(/^(\.\/|\/)/, '');
+                this.src = 'https://jasmin.sourceped.com/' + stripped;
+            } else {
+                this.onerror = null;
+            }
+        };
 
-        document.getElementById('previewImage').src = url;
-
-
-
-        document.getElementById('imageTitle').textContent = titleText;
-
-
-
-        document.getElementById('imagePreviewModal').classList.remove('hidden');
-
-
-
+        preview.src = cleanUrl;
+        if (title) title.textContent = titleText || 'ดูรูปภาพ';
+        modal.classList.remove('hidden');
+        modal.style.display = 'flex';
+        if (window.lucide && typeof lucide.createIcons === 'function') {
+            lucide.createIcons();
+        }
     }
 
 

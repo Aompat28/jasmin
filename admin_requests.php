@@ -1591,7 +1591,7 @@ foreach($requests as $r) {
                                 <div class="flex flex-col gap-1.5 shrink-0">
                                     <?php if(!empty($req['requestImage'])): ?>
                                         <div class="relative group/rimg cursor-pointer w-12 h-12 rounded-lg overflow-hidden border border-amber-200 shadow-2xs bg-slate-900" onclick="event.stopPropagation(); openImageModal('<?php echo htmlspecialchars($req['requestImage']); ?>', 'รูปปัญหาจากลูกบ้าน ห้อง <?php echo htmlspecialchars($req['roomNumber']); ?>')" title="คลิกเพื่อขยายรูปก่อนทำ">
-                                            <img src="<?php echo htmlspecialchars($req['requestImage']); ?>" class="w-full h-full object-cover transition group-hover/rimg:scale-105" alt="ก่อนทำ">
+                                            <img src="<?php echo htmlspecialchars($req['requestImage']); ?>" onerror="if(!this.dataset.fallback && !this.src.includes('jasmin.sourceped.com')){this.dataset.fallback='1';this.src='https://jasmin.sourceped.com/'+this.getAttribute('src').replace(/^(\.\/|\/)/,'');}" class="w-full h-full object-cover transition group-hover/rimg:scale-105" alt="ก่อนทำ">
                                             <span class="absolute bottom-0 inset-x-0 bg-amber-600/90 text-white text-[8px] font-bold text-center py-0.2">ก่อนทำ</span>
                                         </div>
                                     <?php else: ?>
@@ -1600,7 +1600,7 @@ foreach($requests as $r) {
 
                                     <?php if(!empty($req['completionImage'])): ?>
                                         <div class="relative group/cimg cursor-pointer w-12 h-12 rounded-lg overflow-hidden border border-emerald-300 shadow-2xs bg-slate-900" onclick="event.stopPropagation(); openImageModal('<?php echo htmlspecialchars($req['completionImage']); ?>', 'รูปผลงานจาก <?php echo htmlspecialchars($req['staffName'] ?? 'พนักงาน'); ?> (ห้อง <?php echo htmlspecialchars($req['roomNumber']); ?>)')" title="คลิกดูรูปผลงานช่าง (หลังทำ)">
-                                            <img src="<?php echo htmlspecialchars($req['completionImage']); ?>" class="w-full h-full object-cover transition group-hover/cimg:scale-105" alt="หลังทำ">
+                                            <img src="<?php echo htmlspecialchars($req['completionImage']); ?>" onerror="if(!this.dataset.fallback && !this.src.includes('jasmin.sourceped.com')){this.dataset.fallback='1';this.src='https://jasmin.sourceped.com/'+this.getAttribute('src').replace(/^(\.\/|\/)/,'');}" class="w-full h-full object-cover transition group-hover/cimg:scale-105" alt="หลังทำ">
                                             <span class="absolute bottom-0 inset-x-0 bg-emerald-600/90 text-white text-[8px] font-bold text-center py-0.2">หลังทำ</span>
                                         </div>
                                     <?php endif; ?>
@@ -5265,57 +5265,47 @@ foreach($requests as $r) {
 
 
     function openImageModal(url, titleText) {
-
-
-
-        document.getElementById('previewImage').src = url;
-
-
-
-        document.getElementById('imageTitle').textContent = titleText;
-
-
-
+        if (!url) return;
+        const preview = document.getElementById('previewImage');
+        const title = document.getElementById('imageTitle');
         const imgModal = document.getElementById('imagePreviewModal');
+        if (!preview || !imgModal) return;
 
+        // Reset onerror to prevent loops
+        preview.onerror = null;
 
+        const cleanUrl = url.trim();
 
+        // Fallback mechanism: if image fails to load locally, fallback to pro server
+        preview.onerror = function() {
+            if (!this.src.includes('https://jasmin.sourceped.com/')) {
+                const stripped = cleanUrl.replace(/^(\.\/|\/)/, '');
+                this.src = 'https://jasmin.sourceped.com/' + stripped;
+            } else {
+                this.onerror = null;
+            }
+        };
+
+        preview.src = cleanUrl;
+        if (title) title.textContent = titleText || 'ดูรูปภาพ';
         imgModal.classList.remove('hidden');
-
-
-
         imgModal.style.display = 'flex';
-
-
-
+        if (window.lucide && typeof lucide.createIcons === 'function') {
+            lucide.createIcons();
+        }
     }
 
-
-
-    
-
-
-
     function closeImageModal() {
-
-
-
         const imgModal = document.getElementById('imagePreviewModal');
-
-
-
-        imgModal.classList.add('hidden');
-
-
-
-        imgModal.style.display = 'none';
-
-
-
-        document.getElementById('previewImage').src = ''; 
-
-
-
+        if (imgModal) {
+            imgModal.classList.add('hidden');
+            imgModal.style.display = 'none';
+        }
+        const preview = document.getElementById('previewImage');
+        if (preview) {
+            preview.onerror = null;
+            preview.src = '';
+        }
     }
 
 

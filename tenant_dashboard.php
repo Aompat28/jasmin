@@ -4211,27 +4211,29 @@ try {
     // 🌟 ระบบเปิด Modal ดูรูปภาพ / เอกสารสลิป
 
     function openImagePreviewModal(src, title) {
-
+      if (!src) return;
       const modal = document.getElementById('imagePreviewModal');
-
       const img = document.getElementById('imagePreviewImg');
-
       const t = document.getElementById('imagePreviewTitle');
-
       if (modal && img) {
-
-        img.src = src;
-
+        img.onerror = null;
+        const cleanSrc = src.trim();
+        img.onerror = function() {
+          if (!this.src.includes('https://jasmin.sourceped.com/')) {
+            const stripped = cleanSrc.replace(/^(\.\/|\/)/, '');
+            this.src = 'https://jasmin.sourceped.com/' + stripped;
+          } else {
+            this.onerror = null;
+          }
+        };
+        img.src = cleanSrc;
         if (t) t.textContent = title || 'รูปภาพ / เอกสาร';
-
         modal.classList.remove('hidden');
-
         modal.classList.add('flex');
-
-        lucide.createIcons();
-
+        if (window.lucide && typeof lucide.createIcons === 'function') {
+            lucide.createIcons();
+        }
       }
-
     }
 
 

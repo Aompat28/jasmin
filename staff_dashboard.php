@@ -2100,7 +2100,7 @@ function previewCompletionImage(event) {
 
 
 
-                                <img src="<?php echo htmlspecialchars($job['requestImage']); ?>" class="w-full h-full object-cover transition group-hover/bimg:scale-105" alt="ก่อนทำ">
+                                <img src="<?php echo htmlspecialchars($job['requestImage']); ?>" onerror="if(!this.dataset.fallback && !this.src.includes('jasmin.sourceped.com')){this.dataset.fallback='1';this.src='https://jasmin.sourceped.com/'+this.getAttribute('src').replace(/^(\.\/|\/)/,'');}" class="w-full h-full object-cover transition group-hover/bimg:scale-105" alt="ก่อนทำ">
 
 
 
@@ -2436,7 +2436,7 @@ function previewCompletionImage(event) {
 
 
 
-                            <img src="<?php echo htmlspecialchars($job['requestImage']); ?>" class="w-full h-full object-cover transition group-hover/bimg:scale-105" alt="ก่อนทำ">
+                            <img src="<?php echo htmlspecialchars($job['requestImage']); ?>" onerror="if(!this.dataset.fallback && !this.src.includes('jasmin.sourceped.com')){this.dataset.fallback='1';this.src='https://jasmin.sourceped.com/'+this.getAttribute('src').replace(/^(\.\/|\/)/,'');}" class="w-full h-full object-cover transition group-hover/bimg:scale-105" alt="ก่อนทำ">
 
 
 
@@ -2490,7 +2490,7 @@ function previewCompletionImage(event) {
 
                     <?php if(!empty($job['completionImage'])): ?>
                         <div class="relative group/aimg cursor-pointer w-14 h-14 rounded-xl overflow-hidden border border-emerald-300 shadow-2xs bg-slate-900" onclick="event.stopPropagation(); openImageModal('<?php echo htmlspecialchars($job['completionImage']); ?>', 'รูปหลังทำ (ผลงานที่ส่งมอบ)')" title="คลิกดูรูปหลังทำ">
-                            <img src="<?php echo htmlspecialchars($job['completionImage']); ?>" class="w-full h-full object-cover transition group-hover/aimg:scale-105" alt="หลังทำ">
+                            <img src="<?php echo htmlspecialchars($job['completionImage']); ?>" onerror="if(!this.dataset.fallback && !this.src.includes('jasmin.sourceped.com')){this.dataset.fallback='1';this.src='https://jasmin.sourceped.com/'+this.getAttribute('src').replace(/^(\.\/|\/)/,'');}" class="w-full h-full object-cover transition group-hover/aimg:scale-105" alt="หลังทำ">
                             <span class="absolute bottom-0 inset-x-0 bg-emerald-600/90 text-white text-[9px] font-bold text-center py-0.2">หลังทำ</span>
                         </div>
                     <?php else: ?>
@@ -3950,41 +3950,44 @@ function previewCompletionImage(event) {
 
 
     function openImageModal(url, titleText) {
+        if (!url) return;
+        const preview = document.getElementById('previewImage');
+        const title = document.getElementById('imageTitle');
+        const modal = document.getElementById('imagePreviewModal');
+        if (!preview || !modal) return;
 
+        preview.onerror = null;
+        const cleanUrl = url.trim();
 
+        preview.onerror = function() {
+            if (!this.src.includes('https://jasmin.sourceped.com/')) {
+                const stripped = cleanUrl.replace(/^(\.\/|\/)/, '');
+                this.src = 'https://jasmin.sourceped.com/' + stripped;
+            } else {
+                this.onerror = null;
+            }
+        };
 
-        document.getElementById('previewImage').src = url;
-
-
-
-        document.getElementById('imageTitle').textContent = titleText;
-
-
-
-        document.getElementById('imagePreviewModal').classList.remove('hidden');
-
-
-
+        preview.src = cleanUrl;
+        if (title) title.textContent = titleText || 'ดูรูปภาพ';
+        modal.classList.remove('hidden');
+        modal.style.display = 'flex';
+        if (window.lucide && typeof lucide.createIcons === 'function') {
+            lucide.createIcons();
+        }
     }
 
-
-
-    
-
-
-
     function closeImageModal() {
-
-
-
-        document.getElementById('imagePreviewModal').classList.add('hidden');
-
-
-
-        document.getElementById('previewImage').src = ''; 
-
-
-
+        const modal = document.getElementById('imagePreviewModal');
+        if (modal) {
+            modal.classList.add('hidden');
+            modal.style.display = 'none';
+        }
+        const preview = document.getElementById('previewImage');
+        if (preview) {
+            preview.onerror = null;
+            preview.src = '';
+        }
     }
 
 

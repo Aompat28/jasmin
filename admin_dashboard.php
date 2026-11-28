@@ -3843,12 +3843,26 @@ if ($currentHour >= 5 && $currentHour < 12) {
         const preview = document.getElementById('previewImage');
         const title = document.getElementById('imageTitle');
         const modal = document.getElementById('imagePreviewModal');
-        if (preview) preview.src = url;
+        if (!preview || !modal) return;
+
+        preview.onerror = null;
+        const cleanUrl = url.trim();
+
+        preview.onerror = function() {
+            if (!this.src.includes('https://jasmin.sourceped.com/')) {
+                const stripped = cleanUrl.replace(/^(\.\/|\/)/, '');
+                this.src = 'https://jasmin.sourceped.com/' + stripped;
+            } else {
+                this.onerror = null;
+            }
+        };
+
+        preview.src = cleanUrl;
         if (title) title.textContent = titleText || 'ดูรูปภาพ';
-        if (modal) {
-            modal.classList.remove('hidden');
-            modal.style.display = 'flex';
-            if (window.lucide) lucide.createIcons();
+        modal.classList.remove('hidden');
+        modal.style.display = 'flex';
+        if (window.lucide && typeof lucide.createIcons === 'function') {
+            lucide.createIcons();
         }
     }
 
@@ -3858,7 +3872,10 @@ if ($currentHour >= 5 && $currentHour < 12) {
             modal.classList.add('hidden');
             modal.style.display = 'none';
             const preview = document.getElementById('previewImage');
-            if (preview) preview.src = '';
+            if (preview) {
+                preview.onerror = null;
+                preview.src = '';
+            }
         }
     }
 
