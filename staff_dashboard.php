@@ -325,91 +325,45 @@ if (isset($_POST['save_staff_comment'])) {
 
 
 
-// --- ดึงข้อมูลงานที่นิติบุคคลมอบหมายมาให้พนักงานคนนี้ (ดึงเฉพาะสถานะ In Progress เท่านั้น) ---
-
-
-
+// --- ดึงข้อมูลงานที่ต้องทำ (In Progress) ของพนักงานคนนี้ ---
 $stmtJobs = $conn->prepare("
-
-
-
-    SELECT sr.*, r.roomNumber, u.fullName as tenantName, u.phone as tenantPhone
-
-
-
+    SELECT sr.*, r.roomNumber, u.fullName as tenantName, u.phone as tenantPhone 
     FROM ServiceRequest sr 
-
-
-
-    JOIN Room r ON sr.roomId = r.roomId 
-
-
-
-    JOIN User u ON sr.tenantId = u.userId
-
-
-
+    LEFT JOIN Room r ON sr.roomId = r.roomId 
+    LEFT JOIN User u ON sr.tenantId = u.userId
     WHERE sr.status = 'In Progress' AND sr.assignedTo = ?
-
-
-
     ORDER BY sr.preferredDate ASC, sr.requestId ASC
-
-
-
 ");
-
-
-
 $stmtJobs->execute([$staffId]);
-
-
-
 $activeJobs = $stmtJobs->fetchAll(PDO::FETCH_ASSOC);
 
-
-
-
-
-
-
-// --- ดึงประวัติงานที่ทำเสร็จแล้ว (Completed) ล่าสุดของพนักงานคนนี้ ---
-
-
-
-$stmtCompleted = $conn->prepare("
-
-
-
-    SELECT sr.*, r.roomNumber, u.fullName as tenantName, u.phone as tenantPhone 
-
-
-
-    FROM ServiceRequest sr 
-
-
-
-    JOIN Room r ON sr.roomId = r.roomId 
-
-
-
-    JOIN User u ON sr.tenantId = u.userId
-
-
-
-    WHERE sr.status IN ('Pending Approval', 'Completed') AND sr.assignedTo = ?
-    ORDER BY COALESCE(sr.completedAt, sr.requestDate) DESC, sr.requestId DESC LIMIT 50
-
-
-
-");
-
-
-
-$stmtCompleted->execute([$staffId]);
-
-
-
+// --- ดึงประวัติงานที่ทำเสร็จแล้ว (Completed / Pending Approval) ---
+// พนักงานสามารถเปิดดูประวัติงานของตนเองและแผนกได้ตลอดเวลา ไม่มีสูญหายแม้มีงานใหม่เข้ามา
+if ($isMaid) {
+    $stmtCompleted = $conn->prepare("
+        SELECT sr.*, r.roomNumber, u.fullName as tenantName, u.phone as tenantPhone, staff.fullName as staffName 
+        FROM ServiceRequest sr 
+        LEFT JOIN Room r ON sr.roomId = r.roomId 
+        LEFT JOIN User u ON sr.tenantId = u.userId
+        LEFT JOIN User staff ON sr.assignedTo = staff.userId
+        WHERE sr.status IN ('Pending Approval', 'Completed') 
+          AND (sr.assignedTo = ? OR sr.category IN ('ทำความสะอาดห้อง', 'ทำความสะอาดทั่วไป', 'เก็บขยะ/ทำความสะอาดส่วนกลาง', 'ทำความสะอาด') OR staff.role IN ('Cleaner', 'Housekeeper'))
+        ORDER BY COALESCE(sr.completedAt, sr.requestDate) DESC, sr.requestId DESC LIMIT 100
+    ");
+    $stmtCompleted->execute([$staffId]);
+} else {
+    $stmtCompleted = $conn->prepare("
+        SELECT sr.*, r.roomNumber, u.fullName as tenantName, u.phone as tenantPhone, staff.fullName as staffName 
+        FROM ServiceRequest sr 
+        LEFT JOIN Room r ON sr.roomId = r.roomId 
+        LEFT JOIN User u ON sr.tenantId = u.userId
+        LEFT JOIN User staff ON sr.assignedTo = staff.userId
+        WHERE sr.status IN ('Pending Approval', 'Completed') 
+          AND (sr.assignedTo = ? OR sr.category NOT IN ('ทำความสะอาดห้อง', 'ทำความสะอาดทั่วไป', 'เก็บขยะ/ทำความสะอาดส่วนกลาง', 'ทำความสะอาด') OR staff.role IN ('Technician', 'Staff'))
+        ORDER BY COALESCE(sr.completedAt, sr.requestDate) DESC, sr.requestId DESC LIMIT 100
+    ");
+    $stmtCompleted->execute([$staffId]);
+}
 $completedJobs = $stmtCompleted->fetchAll(PDO::FETCH_ASSOC);
 
 
@@ -636,11 +590,39 @@ foreach ($mergedJobs as $j) {
     // ข้อมูลงานทั้งหมดสำหรับ Staff Job Detail Modal
     window.staffJobs = <?php echo json_encode($allJobsData, JSON_UNESCAPED_UNICODE); ?>;
 
+    // ระบบสลับแท็บ (งานปัจจุบัน / ประวัติงานเสร็จสิ้น) พร้อมใช้งานได้ทันทีตั้งแต่เริ่มต้นโหลดหน้า
+    function switchTab(tabId) {
+        const secActive = document.getElementById('content-active');
+        const secCompleted = document.getElementById('content-completed');
+        const tabActive = document.getElementById('tab-active');
+        const tabCompleted = document.getElementById('tab-completed');
 
+        const inactiveClass = "px-5 py-2.5 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center gap-2 whitespace-nowrap transition cursor-pointer";
+        const activeClass = "px-5 py-2.5 text-sm font-bold border-b-2 border-indigo-600 text-indigo-600 flex items-center gap-2 whitespace-nowrap transition cursor-pointer";
 
+        if (tabId === 'completed') {
+            if (secActive) secActive.classList.add('hidden');
+            if (secCompleted) secCompleted.classList.remove('hidden');
+            if (tabActive) tabActive.className = inactiveClass;
+            if (tabCompleted) tabCompleted.className = activeClass;
+        } else {
+            tabId = 'active';
+            if (secActive) secActive.classList.remove('hidden');
+            if (secCompleted) secCompleted.classList.add('hidden');
+            if (tabActive) tabActive.className = activeClass;
+            if (tabCompleted) tabCompleted.className = inactiveClass;
+        }
 
+        try {
+            const currentUrl = new URL(window.location.href);
+            currentUrl.searchParams.set('tab', tabId);
+            window.history.replaceState({}, '', currentUrl);
+        } catch(e) {}
 
-
+        if (typeof lucide !== 'undefined') {
+            lucide.createIcons();
+        }
+    }
 
 function previewCompletionImage(event) {
         const file = event.target.files ? event.target.files[0] : null;
@@ -2333,20 +2315,21 @@ function previewCompletionImage(event) {
 
 
                             <span class="text-[10px] text-slate-600 font-medium bg-rose-50/30 px-2 py-0.5 rounded-lg border border-rose-100/80">
-
-
-
                                 ⏱️ ใช้เวลา: <b><?php echo $duration; ?></b>
-
-
-
                             </span>
-
-
-
                         <?php endif; ?>
 
-
+                        <?php if (!empty($job['staffName'])): ?>
+                            <?php if ($job['assignedTo'] == $staffId): ?>
+                                <span class="text-[10px] text-indigo-700 font-bold bg-indigo-50 px-2 py-0.5 rounded-lg border border-indigo-200 flex items-center gap-1">
+                                    <i data-lucide="user-check" class="w-3 h-3 text-indigo-600"></i> งานของคุณ
+                                </span>
+                            <?php else: ?>
+                                <span class="text-[10px] text-slate-600 font-medium bg-slate-100 px-2 py-0.5 rounded-lg border border-slate-200 flex items-center gap-1">
+                                    <i data-lucide="user" class="w-3 h-3 text-slate-500"></i> ผู้ปฏิบัติงาน: <?php echo htmlspecialchars($job['staffName']); ?>
+                                </span>
+                            <?php endif; ?>
+                        <?php endif; ?>
 
                     </div>
 
