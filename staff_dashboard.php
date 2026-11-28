@@ -1461,7 +1461,7 @@ function previewCompletionImage(event) {
             </button>
             <button type="button" onclick="switchTab('completed')" class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-1 rounded-full cursor-pointer transition">
               <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-500"></i>
-              <span>งานเสร็จสิ้นของคุณ: <?php echo count($completedJobs); ?> รายการ</span>
+              <span>ประวัติงานเสร็จสิ้น: <?php echo count($completedJobs); ?> รายการ</span>
             </button>
           </div>
           <h1 class="text-2xl sm:text-3xl lg:text-4xl font-display font-extrabold text-slate-900 tracking-tight">
@@ -1555,7 +1555,7 @@ function previewCompletionImage(event) {
 
 
 
-                    <p class="text-xs text-amber-700 mt-0.5">ระบบจะล็อกไม่ให้แอดมินมอบหมายงานซ้อนให้คุณ เมื่อคุณกดส่งมอบงานเสร็จสิ้น สถานะจะถูกเปลี่ยนเป็น "ว่าง" โดยอัตโนมัติ</p>
+                    <p class="text-xs text-amber-700 mt-0.5">ระบบจะล็อกไม่ให้แอดมินมอบหมายงานซ้อนให้คุณ (แต่สามารถกดดูแท็บ <strong>"ประวัติงานที่ทำเสร็จแล้ว"</strong> เพื่อดูงานย้อนหลังได้ตลอดเวลา) เมื่อส่งมอบงานเสร็จสิ้นสถานะจะเปลี่ยนเป็น "ว่าง" โดยอัตโนมัติ</p>
 
 
 
@@ -1673,7 +1673,7 @@ function previewCompletionImage(event) {
             <i data-lucide="<?php echo $isMaid ? 'sparkles' : 'hammer'; ?>" class="w-4 h-4"></i> งานที่ต้องทำ (<?php echo count($activeJobs); ?>)
         </button>
         <button type="button" onclick="switchTab('completed')" id="tab-completed" class="<?php echo ($activeTab === 'completed' ? 'px-5 py-2.5 text-sm font-bold border-b-2 border-indigo-600 text-indigo-600 flex items-center gap-2 whitespace-nowrap transition cursor-pointer' : 'px-5 py-2.5 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center gap-2 whitespace-nowrap transition cursor-pointer'); ?>">
-            <i data-lucide="check-circle-2" class="w-4 h-4"></i> งานที่ทำเสร็จแล้ว (<?php echo count($completedJobs); ?>)
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i> ประวัติงานที่ทำเสร็จแล้ว (<?php echo count($completedJobs); ?>)
         </button>
     </div>
 
@@ -2226,6 +2226,13 @@ function previewCompletionImage(event) {
 
 
     <div id="content-completed" class="space-y-4 <?php echo ($activeTab === "completed" ? "" : "hidden"); ?>">
+        <div class="flex items-center justify-between pb-1">
+            <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                <h2 class="text-sm sm:text-base font-bold text-slate-900 font-display">ประวัติงานที่ทำเสร็จสิ้นแล้ว</h2>
+            </div>
+            <span class="text-xs text-slate-500 font-mono">ทั้งหมด <?php echo count($completedJobs); ?> รายการ</span>
+        </div>
 
 
 
