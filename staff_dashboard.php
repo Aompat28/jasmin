@@ -54,7 +54,11 @@ $initials = strtoupper(mb_substr($staffName, 0, 2, 'UTF-8'));
 
 
 $message = "";
-$activeTab = isset($_GET['tab']) && $_GET['tab'] === 'completed' ? 'completed' : 'active';
+// 🌟 จำสถานะแท็บผ่าน Session เพื่อไม่ให้หน้าประวัติสูญหายเมื่อรีเฟรช 🌟
+if (isset($_GET['tab']) && in_array($_GET['tab'], ['active', 'completed'])) {
+    $_SESSION['staff_active_tab'] = $_GET['tab'];
+}
+$activeTab = $_SESSION['staff_active_tab'] ?? ((isset($_GET['tab']) && $_GET['tab'] === 'completed') ? 'completed' : 'active');
 
 
 
@@ -132,6 +136,7 @@ if (isset($_POST['complete_job'])) {
             if ($execRes) {
                 $doneTime = date("d/m/Y H:i:s");
                 $activeTab = 'completed';
+                $_SESSION['staff_active_tab'] = 'completed';
 
                 $message = "<div class='alert-box p-4 mb-6 bg-emerald-50 border-l-4 border-emerald-500 text-emerald-800 rounded-r-xl shadow-sm text-sm font-medium flex items-center justify-between gap-3'>
                     <div class='flex items-center gap-2.5'>
@@ -330,86 +335,43 @@ if (isset($_POST['save_staff_comment'])) {
 
 
 $stmtJobs = $conn->prepare("
-
-
-
-    SELECT sr.*, r.roomNumber, u.fullName as tenantName, u.phone as tenantPhone
-
-
-
+    SELECT sr.*, r.roomNumber, u.fullName as tenantName, u.phone as tenantPhone 
     FROM ServiceRequest sr 
-
-
-
-    JOIN Room r ON sr.roomId = r.roomId 
-
-
-
-    JOIN User u ON sr.tenantId = u.userId
-
-
-
+    LEFT JOIN Room r ON sr.roomId = r.roomId 
+    LEFT JOIN User u ON sr.tenantId = u.userId
     WHERE sr.status = 'In Progress' AND sr.assignedTo = ?
-
-
-
     ORDER BY sr.preferredDate ASC, sr.requestId ASC
-
-
-
 ");
-
-
-
 $stmtJobs->execute([$staffId]);
-
-
-
 $activeJobs = $stmtJobs->fetchAll(PDO::FETCH_ASSOC);
 
-
-
-
-
-
-
-// --- ดึงประวัติงานที่ทำเสร็จแล้ว (Completed) ล่าสุดของพนักงานคนนี้ ---
-
-
-
-$stmtCompleted = $conn->prepare("
-
-
-
-    SELECT sr.*, r.roomNumber, u.fullName as tenantName, u.phone as tenantPhone 
-
-
-
-    FROM ServiceRequest sr 
-
-
-
-    JOIN Room r ON sr.roomId = r.roomId 
-
-
-
-    JOIN User u ON sr.tenantId = u.userId
-
-
-
-    WHERE sr.status IN ('Pending Approval', 'Completed') AND sr.assignedTo = ?
-    ORDER BY COALESCE(sr.completedAt, sr.requestDate) DESC, sr.requestId DESC LIMIT 50
-
-
-
-");
-
-
-
-$stmtCompleted->execute([$staffId]);
-
-
-
+// --- ดึงประวัติงานที่ทำเสร็จแล้ว (Completed / Pending Approval) ---
+// พนักงานสามารถเปิดดูประวัติงานของตนเองและแผนกได้ตลอดเวลา ไม่มีสูญหายแม้มีงานใหม่เข้ามา
+if ($isMaid) {
+    $stmtCompleted = $conn->prepare("
+        SELECT sr.*, r.roomNumber, u.fullName as tenantName, u.phone as tenantPhone, staff.fullName as staffName 
+        FROM ServiceRequest sr 
+        LEFT JOIN Room r ON sr.roomId = r.roomId 
+        LEFT JOIN User u ON sr.tenantId = u.userId
+        LEFT JOIN User staff ON sr.assignedTo = staff.userId
+        WHERE sr.status IN ('Pending Approval', 'Completed') 
+          AND (sr.assignedTo = ? OR sr.category IN ('ทำความสะอาดห้อง', 'ทำความสะอาดทั่วไป', 'เก็บขยะ/ทำความสะอาดส่วนกลาง', 'ทำความสะอาด') OR staff.role IN ('Cleaner', 'Housekeeper'))
+        ORDER BY COALESCE(sr.completedAt, sr.requestDate) DESC, sr.requestId DESC LIMIT 100
+    ");
+    $stmtCompleted->execute([$staffId]);
+} else {
+    $stmtCompleted = $conn->prepare("
+        SELECT sr.*, r.roomNumber, u.fullName as tenantName, u.phone as tenantPhone, staff.fullName as staffName 
+        FROM ServiceRequest sr 
+        LEFT JOIN Room r ON sr.roomId = r.roomId 
+        LEFT JOIN User u ON sr.tenantId = u.userId
+        LEFT JOIN User staff ON sr.assignedTo = staff.userId
+        WHERE sr.status IN ('Pending Approval', 'Completed') 
+          AND (sr.assignedTo = ? OR sr.category NOT IN ('ทำความสะอาดห้อง', 'ทำความสะอาดทั่วไป', 'เก็บขยะ/ทำความสะอาดส่วนกลาง', 'ทำความสะอาด') OR staff.role IN ('Technician', 'Staff'))
+        ORDER BY COALESCE(sr.completedAt, sr.requestDate) DESC, sr.requestId DESC LIMIT 100
+    ");
+    $stmtCompleted->execute([$staffId]);
+}
 $completedJobs = $stmtCompleted->fetchAll(PDO::FETCH_ASSOC);
 
 
@@ -635,6 +597,56 @@ foreach ($mergedJobs as $j) {
   <script>
     // ข้อมูลงานทั้งหมดสำหรับ Staff Job Detail Modal
     window.staffJobs = <?php echo json_encode($allJobsData, JSON_UNESCAPED_UNICODE); ?>;
+
+    // ระบบสลับแท็บ (งานปัจจุบัน / ประวัติงานเสร็จสิ้น) พร้อมใช้งานได้ทันทีตั้งแต่เริ่มต้นโหลดหน้า
+    function switchTab(tabId) {
+        const secActive = document.getElementById('content-active');
+        const secCompleted = document.getElementById('content-completed');
+        const tabActive = document.getElementById('tab-active');
+        const tabCompleted = document.getElementById('tab-completed');
+
+        const inactiveClass = "px-5 py-2.5 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center gap-2 whitespace-nowrap transition cursor-pointer";
+        const activeClass = "px-5 py-2.5 text-sm font-bold border-b-2 border-indigo-600 text-indigo-600 flex items-center gap-2 whitespace-nowrap transition cursor-pointer";
+
+        if (tabId === 'completed') {
+            if (secActive) {
+                secActive.classList.add('hidden');
+                secActive.style.display = 'none';
+            }
+            if (secCompleted) {
+                secCompleted.classList.remove('hidden');
+                secCompleted.style.display = 'block';
+            }
+            if (tabActive) tabActive.className = inactiveClass;
+            if (tabCompleted) tabCompleted.className = activeClass;
+        } else {
+            tabId = 'active';
+            if (secActive) {
+                secActive.classList.remove('hidden');
+                secActive.style.display = 'block';
+            }
+            if (secCompleted) {
+                secCompleted.classList.add('hidden');
+                secCompleted.style.display = 'none';
+            }
+            if (tabActive) tabActive.className = activeClass;
+            if (tabCompleted) tabCompleted.className = inactiveClass;
+        }
+
+        try {
+            const currentUrl = new URL(window.location.href);
+            currentUrl.searchParams.set('tab', tabId);
+            window.history.replaceState({}, '', currentUrl);
+        } catch(e) {}
+
+        try {
+            fetch('staff_dashboard.php?tab=' + tabId, { method: 'GET', keepalive: true }).catch(function(){});
+        } catch(e) {}
+
+        if (window.lucide && typeof lucide.createIcons === 'function') {
+            lucide.createIcons();
+        }
+    }
 
 
 
@@ -1669,16 +1681,23 @@ function previewCompletionImage(event) {
 
     <!-- 🌟 แท็บสลับหน้า (งานปัจจุบัน / ประวัติงานเสร็จ) 🌟 -->
     <div class="mb-6 flex gap-2 border-b border-rose-100/80 pb-px overflow-x-auto hide-scrollbar">
-        <button onclick="switchTab('active')" id="tab-active" class="<?php echo ($activeTab === 'completed' ? 'px-5 py-2.5 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center gap-2 whitespace-nowrap transition' : 'px-5 py-2.5 text-sm font-bold border-b-2 border-indigo-600 text-indigo-600 flex items-center gap-2 whitespace-nowrap transition'); ?>">
+        <a href="?tab=active" onclick="switchTab('active'); return false;" id="tab-active" class="<?php echo ($activeTab === 'completed' ? 'px-5 py-2.5 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center gap-2 whitespace-nowrap transition cursor-pointer' : 'px-5 py-2.5 text-sm font-bold border-b-2 border-indigo-600 text-indigo-600 flex items-center gap-2 whitespace-nowrap transition cursor-pointer'); ?>">
             <i data-lucide="<?php echo $isMaid ? 'sparkles' : 'hammer'; ?>" class="w-4 h-4"></i> งานที่ต้องทำ (<?php echo count($activeJobs); ?>)
-        </button>
-        <button onclick="switchTab('completed')" id="tab-completed" class="<?php echo ($activeTab === 'completed' ? 'px-5 py-2.5 text-sm font-bold border-b-2 border-indigo-600 text-indigo-600 flex items-center gap-2 whitespace-nowrap transition' : 'px-5 py-2.5 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center gap-2 whitespace-nowrap transition'); ?>">
-            <i data-lucide="check-circle-2" class="w-4 h-4"></i> งานที่ทำเสร็จแล้ว (<?php echo count($completedJobs); ?>)
-        </button>
+        </a>
+        <a href="?tab=completed" onclick="switchTab('completed'); return false;" id="tab-completed" class="<?php echo ($activeTab === 'completed' ? 'px-5 py-2.5 text-sm font-bold border-b-2 border-indigo-600 text-indigo-600 flex items-center gap-2 whitespace-nowrap transition cursor-pointer' : 'px-5 py-2.5 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center gap-2 whitespace-nowrap transition cursor-pointer'); ?>">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i> ประวัติงานที่ทำเสร็จแล้ว (<?php echo count($completedJobs); ?>)
+        </a>
     </div>
 
     <!-- ================= แท็บ 1: งานที่ได้รับมอบหมาย ================= -->
-    <div id="content-active" class="space-y-4 <?php echo ($activeTab === 'completed' ? 'hidden' : ''); ?>">
+    <div id="content-active" class="space-y-4 <?php echo ($activeTab === 'completed' ? 'hidden' : ''); ?>" style="<?php echo ($activeTab === 'completed' ? 'display: none;' : ''); ?>">
+        <div class="flex items-center justify-between gap-2 pb-1">
+            <div class="flex items-center gap-2">
+                <span class="w-3 h-3 rounded-full bg-blue-500 shadow-2xs"></span>
+                <h2 class="text-sm sm:text-base font-bold text-slate-900 font-display">งานที่ต้องทำ / ได้รับมอบหมาย</h2>
+            </div>
+            <span class="text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-full font-mono"><?php echo count($activeJobs); ?> รายการ</span>
+        </div>
 
 
 
@@ -2222,10 +2241,14 @@ function previewCompletionImage(event) {
 
 
     <!-- ================= แท็บ 2: ประวัติงานเสร็จสิ้น ================= -->
-
-
-
-    <div id="content-completed" class="space-y-4 <?php echo ($activeTab === "completed" ? "" : "hidden"); ?>">
+    <div id="content-completed" class="space-y-4 <?php echo ($activeTab === "completed" ? "" : "hidden"); ?>" style="<?php echo ($activeTab === 'completed' ? 'display: block;' : 'display: none;'); ?>">
+        <div class="flex items-center justify-between gap-2 pb-1">
+            <div class="flex items-center gap-2">
+                <span class="w-3 h-3 rounded-full bg-emerald-500 shadow-2xs"></span>
+                <h2 class="text-sm sm:text-base font-bold text-slate-900 font-display">ประวัติงานที่ทำเสร็จสิ้นแล้ว</h2>
+            </div>
+            <span class="text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full font-mono"><?php echo count($completedJobs); ?> รายการ</span>
+        </div>
 
 
 
@@ -2322,21 +2345,21 @@ function previewCompletionImage(event) {
 
 
                         <?php if($duration): ?>
-
-
-
                             <span class="text-[10px] text-slate-600 font-medium bg-rose-50/30 px-2 py-0.5 rounded-lg border border-rose-100/80">
-
-
-
                                 ⏱️ ใช้เวลา: <b><?php echo $duration; ?></b>
-
-
-
                             </span>
+                        <?php endif; ?>
 
-
-
+                        <?php if (!empty($job['staffName'])): ?>
+                            <?php if ($job['assignedTo'] == $staffId): ?>
+                                <span class="text-[10px] text-indigo-700 font-bold bg-indigo-50 px-2 py-0.5 rounded-lg border border-indigo-200 flex items-center gap-1">
+                                    <i data-lucide="user-check" class="w-3 h-3 text-indigo-600"></i> งานของคุณ
+                                </span>
+                            <?php else: ?>
+                                <span class="text-[10px] text-slate-600 font-medium bg-slate-100 px-2 py-0.5 rounded-lg border border-slate-200 flex items-center gap-1">
+                                    <i data-lucide="user" class="w-3 h-3 text-slate-500"></i> ผู้ปฏิบัติงาน: <?php echo htmlspecialchars($job['staffName']); ?>
+                                </span>
+                            <?php endif; ?>
                         <?php endif; ?>
 
 
@@ -2466,25 +2489,15 @@ function previewCompletionImage(event) {
 
 
                     <?php if(!empty($job['completionImage'])): ?>
-
-
-
                         <div class="relative group/aimg cursor-pointer w-14 h-14 rounded-xl overflow-hidden border border-emerald-300 shadow-2xs bg-slate-900" onclick="event.stopPropagation(); openImageModal('<?php echo htmlspecialchars($job['completionImage']); ?>', 'รูปหลังทำ (ผลงานที่ส่งมอบ)')" title="คลิกดูรูปหลังทำ">
-
-
-
                             <img src="<?php echo htmlspecialchars($job['completionImage']); ?>" class="w-full h-full object-cover transition group-hover/aimg:scale-105" alt="หลังทำ">
-
-
-
                             <span class="absolute bottom-0 inset-x-0 bg-emerald-600/90 text-white text-[9px] font-bold text-center py-0.2">หลังทำ</span>
-
-
-
                         </div>
-
-
-
+                    <?php else: ?>
+                        <div class="w-14 h-14 rounded-xl bg-emerald-50/30 border border-dashed border-emerald-200/80 flex flex-col items-center justify-center text-slate-300 text-[9px]">
+                            <i data-lucide="image-off" class="w-4 h-4 mb-0.5"></i>
+                            <span>ไม่มีรูป</span>
+                        </div>
                     <?php endif; ?>
 
 
@@ -3760,58 +3773,7 @@ function previewCompletionImage(event) {
 
 
 
-    // ระบบสลับแท็บ
 
-
-
-    function switchTab(tabId) {
-
-
-
-        document.getElementById('content-active').classList.add('hidden');
-
-
-
-        document.getElementById('content-completed').classList.add('hidden');
-
-
-
-        document.getElementById('content-' + tabId).classList.remove('hidden');
-
-
-
-
-
-
-
-        // Reset styling
-
-
-
-        document.getElementById('tab-active').className = "px-5 py-2.5 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center gap-2 whitespace-nowrap transition";
-
-
-
-        document.getElementById('tab-completed').className = "px-5 py-2.5 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center gap-2 whitespace-nowrap transition";
-
-
-
-
-
-
-
-        // Active styling
-
-
-
-        const activeClass = "px-5 py-2.5 text-sm font-bold border-b-2 border-indigo-600 text-indigo-600 flex items-center gap-2 whitespace-nowrap transition";
-        document.getElementById('tab-' + tabId).className = activeClass;
-        try {
-            const currentUrl = new URL(window.location.href);
-            currentUrl.searchParams.set('tab', tabId);
-            window.history.replaceState({}, '', currentUrl);
-        } catch(e) {}
-    }
 
 
 
