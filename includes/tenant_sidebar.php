@@ -801,7 +801,7 @@ $sidebarMenuItems = [
         <i data-lucide="palette" class="w-3.5 h-3.5 text-rose-500"></i>
         <span>ธีมแสดงผล</span>
       </span>
-      <?php include 'includes/theme_toggle.php'; ?>
+      <?php include __DIR__ . '/theme_toggle.php'; ?>
     </div>
 
     <!-- User Profile Link -->
