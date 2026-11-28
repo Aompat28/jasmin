@@ -54,7 +54,11 @@ $initials = strtoupper(mb_substr($staffName, 0, 2, 'UTF-8'));
 
 
 $message = "";
-$activeTab = isset($_GET['tab']) && $_GET['tab'] === 'completed' ? 'completed' : 'active';
+// 🌟 บันทึกและจำสถานะแท็บที่เลือกไว้ใน Session เพื่อความแม่นยำและไม่สูญหายเมื่อ Refresh 🌟
+if (isset($_GET['tab']) && in_array($_GET['tab'], ['active', 'completed'])) {
+    $_SESSION['staff_active_tab'] = $_GET['tab'];
+}
+$activeTab = $_SESSION['staff_active_tab'] ?? ((isset($_GET['tab']) && $_GET['tab'] === 'completed') ? 'completed' : 'active');
 
 
 
@@ -132,6 +136,7 @@ if (isset($_POST['complete_job'])) {
             if ($execRes) {
                 $doneTime = date("d/m/Y H:i:s");
                 $activeTab = 'completed';
+                $_SESSION['staff_active_tab'] = 'completed';
 
                 $message = "<div class='alert-box p-4 mb-6 bg-emerald-50 border-l-4 border-emerald-500 text-emerald-800 rounded-r-xl shadow-sm text-sm font-medium flex items-center justify-between gap-3'>
                     <div class='flex items-center gap-2.5'>
@@ -590,50 +595,9 @@ foreach ($mergedJobs as $j) {
     // ข้อมูลงานทั้งหมดสำหรับ Staff Job Detail Modal
     window.staffJobs = <?php echo json_encode($allJobsData, JSON_UNESCAPED_UNICODE); ?>;
 
-    // ระบบสลับแท็บ (งานปัจจุบัน / ประวัติงานเสร็จสิ้น) พร้อมใช้งานได้ทันทีตั้งแต่เริ่มต้นโหลดหน้า
+    // ระบบสลับแท็บ (งานปัจจุบัน / ประวัติงานเสร็จสิ้น)
     function switchTab(tabId) {
-        const secActive = document.getElementById('content-active');
-        const secCompleted = document.getElementById('content-completed');
-        const tabActive = document.getElementById('tab-active');
-        const tabCompleted = document.getElementById('tab-completed');
-
-        const inactiveClass = "px-5 py-2.5 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center gap-2 whitespace-nowrap transition cursor-pointer";
-        const activeClass = "px-5 py-2.5 text-sm font-bold border-b-2 border-indigo-600 text-indigo-600 flex items-center gap-2 whitespace-nowrap transition cursor-pointer";
-
-        if (tabId === 'completed') {
-            if (secActive) {
-                secActive.classList.add('hidden');
-                secActive.style.display = 'none';
-            }
-            if (secCompleted) {
-                secCompleted.classList.remove('hidden');
-                secCompleted.style.display = 'block';
-            }
-            if (tabActive) tabActive.className = inactiveClass;
-            if (tabCompleted) tabCompleted.className = activeClass;
-        } else {
-            tabId = 'active';
-            if (secActive) {
-                secActive.classList.remove('hidden');
-                secActive.style.display = 'block';
-            }
-            if (secCompleted) {
-                secCompleted.classList.add('hidden');
-                secCompleted.style.display = 'none';
-            }
-            if (tabActive) tabActive.className = activeClass;
-            if (tabCompleted) tabCompleted.className = inactiveClass;
-        }
-
-        try {
-            const currentUrl = new URL(window.location.href);
-            currentUrl.searchParams.set('tab', tabId);
-            window.history.replaceState({}, '', currentUrl);
-        } catch(e) {}
-
-        if (typeof lucide !== 'undefined') {
-            lucide.createIcons();
-        }
+        window.location.href = 'staff_dashboard.php?tab=' + tabId;
     }
 
 function previewCompletionImage(event) {
@@ -1449,11 +1413,11 @@ function previewCompletionImage(event) {
               <i data-lucide="<?php echo $isMaid ? 'sparkles' : 'wrench'; ?>" class="w-3.5 h-3.5 <?php echo $isMaid ? 'text-purple-600' : 'text-blue-600'; ?>"></i>
               <span><?php echo $deptTitle; ?></span>
             </span>
-            <a href="?tab=active" onclick="switchTab('active'); return false;" class="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-3 py-1 rounded-full cursor-pointer transition">
+            <a href="staff_dashboard.php?tab=active" class="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-3 py-1 rounded-full cursor-pointer transition">
               <i data-lucide="clipboard-list" class="w-3.5 h-3.5 text-amber-500"></i>
               <span>งานปัจจุบันของคุณ: <?php echo count($activeJobs); ?> รายการ</span>
             </a>
-            <a href="?tab=completed" onclick="switchTab('completed'); return false;" class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-1 rounded-full cursor-pointer transition">
+            <a href="staff_dashboard.php?tab=completed" class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-1 rounded-full cursor-pointer transition">
               <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-500"></i>
               <span>ประวัติงานเสร็จสิ้น: <?php echo count($completedJobs); ?> รายการ</span>
             </a>
@@ -1549,7 +1513,7 @@ function previewCompletionImage(event) {
 
 
 
-                    <p class="text-xs text-amber-700 mt-0.5">ระบบจะล็อกไม่ให้แอดมินมอบหมายงานซ้อนให้คุณ (แต่สามารถกดดูแท็บ <strong>"ประวัติงานที่ทำเสร็จแล้ว"</strong> เพื่อดูงานย้อนหลังได้ตลอดเวลา) เมื่อส่งมอบงานเสร็จสิ้นสถานะจะเปลี่ยนเป็น "ว่าง" โดยอัตโนมัติ</p>
+                    <p class="text-xs text-amber-700 mt-0.5">ระบบจะล็อกไม่ให้แอดมินมอบหมายงานซ้อนให้คุณ (แต่สามารถกดดูแท็บ <a href="staff_dashboard.php?tab=completed" class="underline font-bold hover:text-amber-900 cursor-pointer">"ประวัติงานที่ทำเสร็จแล้ว"</a> เพื่อดูงานย้อนหลังได้ตลอดเวลา) เมื่อส่งมอบงานเสร็จสิ้นสถานะจะเปลี่ยนเป็น "ว่าง" โดยอัตโนมัติ</p>
 
 
 
@@ -1663,16 +1627,23 @@ function previewCompletionImage(event) {
 
     <!-- 🌟 แท็บสลับหน้า (งานปัจจุบัน / ประวัติงานเสร็จ) 🌟 -->
     <div class="mb-6 flex gap-2 border-b border-rose-100/80 pb-px overflow-x-auto hide-scrollbar">
-        <a href="?tab=active" onclick="switchTab('active'); return false;" id="tab-active" class="<?php echo ($activeTab === 'completed' ? 'px-5 py-2.5 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center gap-2 whitespace-nowrap transition cursor-pointer' : 'px-5 py-2.5 text-sm font-bold border-b-2 border-indigo-600 text-indigo-600 flex items-center gap-2 whitespace-nowrap transition cursor-pointer'); ?>">
+        <a href="staff_dashboard.php?tab=active" id="tab-active" class="<?php echo ($activeTab === 'completed' ? 'px-5 py-2.5 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center gap-2 whitespace-nowrap transition cursor-pointer' : 'px-5 py-2.5 text-sm font-bold border-b-2 border-indigo-600 text-indigo-600 flex items-center gap-2 whitespace-nowrap transition cursor-pointer'); ?>">
             <i data-lucide="<?php echo $isMaid ? 'sparkles' : 'hammer'; ?>" class="w-4 h-4"></i> งานที่ต้องทำ (<?php echo count($activeJobs); ?>)
         </a>
-        <a href="?tab=completed" onclick="switchTab('completed'); return false;" id="tab-completed" class="<?php echo ($activeTab === 'completed' ? 'px-5 py-2.5 text-sm font-bold border-b-2 border-indigo-600 text-indigo-600 flex items-center gap-2 whitespace-nowrap transition cursor-pointer' : 'px-5 py-2.5 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center gap-2 whitespace-nowrap transition cursor-pointer'); ?>">
+        <a href="staff_dashboard.php?tab=completed" id="tab-completed" class="<?php echo ($activeTab === 'completed' ? 'px-5 py-2.5 text-sm font-bold border-b-2 border-indigo-600 text-indigo-600 flex items-center gap-2 whitespace-nowrap transition cursor-pointer' : 'px-5 py-2.5 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center gap-2 whitespace-nowrap transition cursor-pointer'); ?>">
             <i data-lucide="check-circle-2" class="w-4 h-4"></i> ประวัติงานที่ทำเสร็จแล้ว (<?php echo count($completedJobs); ?>)
         </a>
     </div>
 
     <!-- ================= แท็บ 1: งานที่ได้รับมอบหมาย ================= -->
     <div id="content-active" class="space-y-4 <?php echo ($activeTab === 'completed' ? 'hidden' : ''); ?>" style="<?php echo ($activeTab === 'completed' ? 'display: none;' : ''); ?>">
+        <div class="flex items-center justify-between gap-2 pb-1">
+            <div class="flex items-center gap-2">
+                <span class="w-3 h-3 rounded-full bg-blue-500 shadow-2xs"></span>
+                <h2 class="text-sm sm:text-base font-bold text-slate-900 font-display">งานที่ต้องทำ / ได้รับมอบหมาย</h2>
+            </div>
+            <span class="text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-full font-mono"><?php echo count($activeJobs); ?> รายการ</span>
+        </div>
 
 
 
@@ -2217,6 +2188,13 @@ function previewCompletionImage(event) {
 
     <!-- ================= แท็บ 2: ประวัติงานเสร็จสิ้น ================= -->
     <div id="content-completed" class="space-y-4 <?php echo ($activeTab === "completed" ? "" : "hidden"); ?>" style="<?php echo ($activeTab === 'completed' ? 'display: block;' : 'display: none;'); ?>">
+        <div class="flex items-center justify-between gap-2 pb-1">
+            <div class="flex items-center gap-2">
+                <span class="w-3 h-3 rounded-full bg-emerald-500 shadow-2xs"></span>
+                <h2 class="text-sm sm:text-base font-bold text-slate-900 font-display">ประวัติงานที่ทำเสร็จสิ้นแล้ว</h2>
+            </div>
+            <span class="text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full font-mono"><?php echo count($completedJobs); ?> รายการ</span>
+        </div>
 
 
 
