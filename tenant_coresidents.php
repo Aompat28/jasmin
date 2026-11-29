@@ -610,13 +610,13 @@ foreach($coresidents as $c) {
 
 
 
-          <!-- ปุ่มออกจากระบบ (อยู่มุมขวาบนตรงชื่อ) -->
+          <!-- ปุ่มกลับแดชบอร์ด (แทนที่ปุ่มออกจากระบบ) -->
 
-          <a href="logout.php" onclick="return confirm('ยืนยันออกจากระบบ?');" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 hover:text-rose-700 border border-rose-200 text-xs font-bold transition shadow-2xs cursor-pointer shrink-0" title="ออกจากระบบ">
+          <a href="tenant_dashboard.php" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-xl bg-white hover:bg-stone-50 text-slate-700 hover:text-slate-900 border border-stone-200 text-xs font-bold transition shadow-2xs cursor-pointer shrink-0 active:scale-95" title="กลับแดชบอร์ด">
 
-            <i data-lucide="log-out" class="w-4 h-4"></i>
+            <i data-lucide="arrow-left" class="w-4 h-4 text-slate-500"></i>
 
-            <span class="hidden sm:inline">ออกจากระบบ</span>
+            <span>กลับแดชบอร์ด</span>
 
           </a>
 
@@ -657,13 +657,6 @@ foreach($coresidents as $c) {
           <p class="text-xs sm:text-sm text-slate-500 mt-1">
             ยื่นคำขอเพื่อลงทะเบียนคนมาพักอาศัยร่วมกันในห้องพัก เพื่อความปลอดภัยและการยืนยันตัวตน
           </p>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-3 shrink-0">
-          <a href="tenant_dashboard.php" class="px-4 py-2.5 bg-white hover:bg-stone-50 text-slate-700 rounded-2xl text-xs sm:text-sm font-bold transition flex items-center gap-2 cursor-pointer border border-stone-200 shadow-2xs active:scale-95">
-            <i data-lucide="arrow-left" class="w-4 h-4 text-slate-500"></i>
-            <span>กลับแดชบอร์ด</span>
-          </a>
         </div>
       </div>
     </div>

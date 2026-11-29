@@ -395,7 +395,7 @@ $activeTab = isset($_GET['tab']) && $_GET['tab'] === 'history' ? 'history' : 're
       
       <?php if ($pendingRequest): ?>
         <!-- 🌟 การ์ดแสดงคำขอที่รอดำเนินการ (แสดงแค่พอคร่าวๆ ให้เห็น พอกดเข้าไปถึงเป็นรายละเอียดเต็มจอ) 🌟 -->
-        <div class="max-w-3xl mx-auto mb-8">
+        <div class="max-w-3xl mb-8">
           
           <div onclick="openDetailModal(<?php echo htmlspecialchars(json_encode($pendingRequest), ENT_QUOTES, 'UTF-8'); ?>)"
             class="cursor-pointer transition-all duration-200 hover:shadow-xl hover:border-amber-400 select-none bg-gradient-to-br from-amber-50/70 via-white to-orange-50/40 text-slate-800 p-6 sm:p-7 rounded-3xl border-2 border-amber-200 shadow-md mb-6 space-y-4 group">
@@ -503,7 +503,7 @@ $activeTab = isset($_GET['tab']) && $_GET['tab'] === 'history' ? 'history' : 're
 
       <?php else: ?>
         <!-- เมื่อไม่มีคำขอค้างอยู่ หรือคำขอเดิมอนุมัติไปแล้ว จะแสดงแบบฟอร์มขอเพิ่มรถใหม่ (ไม่อนุมัติซ้ำหน้าคำขอ) -->
-        <div class="max-w-2xl mx-auto">
+        <div class="max-w-2xl">
           <div class="bg-white rounded-3xl border border-slate-200/80 shadow-md overflow-hidden">
             <div class="p-6 border-b border-slate-100 bg-gradient-to-r from-slate-50 to-cyan-50/30">
               <div class="flex items-center gap-3">

@@ -1904,35 +1904,22 @@ function previewCompletionImage(event) {
 
 
                                     <?php endif; ?>
-</div>
-
-
 
                                 </div>
 
-
-
                             </div>
-
-
 
                             <button type="button" onclick="event.stopPropagation(); openStaffCommentModal(<?php echo $job['requestId']; ?>, '<?php echo htmlspecialchars(addslashes($job['roomNumber'])); ?>', 'REQ-<?php echo str_pad($job['requestId'], 4, '0', STR_PAD_LEFT); ?>', '<?php echo htmlspecialchars(addslashes($job['staffComment'])); ?>')" class="text-[11px] font-bold text-amber-800 hover:text-amber-950 underline shrink-0 cursor-pointer">
 
-
-
                                 แก้ไข
-
-
 
                             </button>
 
-
-
                         </div>
 
-
-
                     <?php endif; ?>
+
+                    </div>
 
 
 

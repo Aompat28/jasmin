@@ -892,14 +892,6 @@ foreach($requests as $r) {
 
         <div class="flex flex-wrap items-center gap-3 shrink-0">
 
-          <a href="admin_reports.php" class="px-4 py-2.5 bg-white hover:bg-stone-50 text-slate-700 rounded-2xl text-xs sm:text-sm font-bold transition flex items-center gap-2 cursor-pointer border border-stone-200 shadow-2xs active:scale-95">
-
-            <i data-lucide="bar-chart-3" class="w-4 h-4 text-rose-600"></i>
-
-            <span>รายงาน & สถิติ</span>
-
-          </a>
-
           <a href="manage_staff.php" class="px-5 py-2.5 bg-gradient-to-r from-rose-600 via-rose-500 to-pink-600 hover:from-rose-700 hover:to-pink-700 text-white rounded-2xl text-xs sm:text-sm font-bold transition flex items-center gap-2 shadow-sm shadow-rose-600/25 active:scale-95 cursor-pointer">
 
             <i data-lucide="users" class="w-4 h-4"></i>

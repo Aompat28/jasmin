@@ -373,7 +373,7 @@ if (!empty($matchedInvIds)) {
             'electricRate' => $eRate,
             'electricTotal' => $eTotal,
             'otherFee' => $otherFee,
-            'otherFeeRemark' => $inv['otherFeeRemark'] ?? '',
+            'otherFeeRemark' => $inv['otherFeeRemark'] ?? ($inv['otherFeeNote'] ?? ''),
             'otherFeesDetail' => $inv['otherFeesDetail'] ?? '',
             'totalAmount' => $totalAmount,
             'dueDate' => !empty($inv['dueDate']) ? date('d/m/Y', strtotime($inv['dueDate'])) : '-',
@@ -451,17 +451,6 @@ if (!empty($matchedInvIds)) {
 
         <!-- Flash Messages -->
         <?php if(!empty($message)) echo $message; ?>
-
-        <!-- Real-time Status Alert Banner (แสดงเมื่อสถานะมีการเปลี่ยนแปลงสดผ่าน polling) -->
-        <div id="realtimeNoticeBanner" class="hidden p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-emerald-800 text-xs sm:text-sm font-bold flex items-center justify-between shadow-xs transition-all animate-bounce">
-            <div class="flex items-center gap-2">
-                <i data-lucide="bell-ring" class="w-5 h-5 text-emerald-600 shrink-0"></i>
-                <span id="realtimeNoticeText">มีการอัปเดตสถานะคำขอบิลย้อนหลังของคุณล่าสุด!</span>
-            </div>
-            <button type="button" onclick="window.location.reload()" class="px-3 py-1 bg-emerald-600 text-white rounded-xl text-xs font-bold hover:bg-emerald-700 transition">
-                รีเฟรชข้อมูล
-            </button>
-        </div>
 
         <!-- 🌟 Banner หัวข้อ & ข้อมูลห้องพักปัจจุบัน 🌟 -->
         <div class="bg-gradient-to-br from-rose-500/10 via-rose-50/30 to-pink-50/20 p-5 sm:p-6 rounded-3xl border border-rose-100/90 shadow-xs relative overflow-hidden">
@@ -746,126 +735,111 @@ if (!empty($matchedInvIds)) {
 
     </main>
 
-    <!-- 🌟 MODAL: รายละเอียดคำขอบิลย้อนหลังฉบับเต็ม 🌟 -->
-    <div id="retroDetailModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto" onclick="closeRetroDetailModal()">
-        <div class="bg-white w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden modal-enter border border-slate-100 flex flex-col my-auto" onclick="event.stopPropagation()">
+    <!-- 🌟 MODAL: รายละเอียดคำขอบิลย้อนหลังฉบับเต็ม + แสดงบิลในหน้าเดียว 🌟 -->
+    <div id="retroDetailModal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-0 sm:p-4 overflow-hidden" onclick="closeRetroDetailModal()">
+        <div class="bg-white w-full h-full sm:h-auto sm:max-h-[92vh] max-w-none sm:max-w-[94vw] lg:max-w-6xl rounded-none sm:rounded-3xl shadow-2xl overflow-hidden modal-enter border border-slate-200 flex flex-col" onclick="event.stopPropagation()">
             
             <!-- Modal Header -->
-            <div class="px-6 py-5 border-b border-rose-100 flex items-center justify-between bg-gradient-to-r from-rose-50/90 via-pink-50/60 to-rose-50/90 shrink-0">
-                <div class="flex items-center gap-3">
+            <div class="px-6 py-4 border-b border-rose-100 flex items-center justify-between bg-gradient-to-r from-rose-50/90 via-pink-50/60 to-rose-50/90 shrink-0">
+                <div class="flex items-center gap-3 min-w-0">
                     <div class="w-11 h-11 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center font-bold shadow-2xs shrink-0">
                         <i data-lucide="file-clock" class="w-6 h-6"></i>
                     </div>
-                    <div>
+                    <div class="min-w-0">
                         <div class="flex items-center gap-2 flex-wrap">
                             <h3 class="font-display font-bold text-slate-800 text-base sm:text-lg">รายละเอียดคำขอบิลย้อนหลัง</h3>
                             <span id="rdm_status_badge" class="px-3 py-1 rounded-full text-xs font-bold border shadow-2xs">
                                 -
                             </span>
                         </div>
-                        <p class="text-xs text-rose-700 font-medium mt-0.5" id="rdm_month_header">
+                        <p class="text-xs text-rose-700 font-medium mt-0.5 truncate" id="rdm_month_header">
                             รอบบิลเดือน: -
                         </p>
                     </div>
                 </div>
-                <button type="button" onclick="closeRetroDetailModal()" class="w-9 h-9 rounded-xl bg-white/80 hover:bg-white text-slate-400 hover:text-slate-600 border border-slate-200 transition flex items-center justify-center cursor-pointer shadow-2xs" title="ปิดหน้าต่าง">
+                <button type="button" onclick="closeRetroDetailModal()" class="w-9 h-9 rounded-xl bg-white/80 hover:bg-white text-slate-400 hover:text-slate-600 border border-slate-200 transition flex items-center justify-center cursor-pointer shadow-2xs shrink-0" title="ปิดหน้าต่าง">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
 
-            <!-- Modal Body -->
-            <div class="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
-                
-                <!-- ข้อมูลสรุปคำขอ -->
-                <div class="p-4 bg-slate-50/90 rounded-2xl border border-slate-200/70 space-y-2.5 text-xs">
-                    <div class="flex items-center justify-between pb-2 border-b border-slate-200/60">
-                        <span class="text-slate-500 font-semibold">ห้องพัก:</span>
-                        <span class="font-bold text-slate-800" id="rdm_room">-</span>
-                    </div>
-                    <div class="flex items-center justify-between pb-2 border-b border-slate-200/60">
-                        <span class="text-slate-500 font-semibold">รอบเดือนที่ขอ:</span>
-                        <span class="font-bold text-slate-900 font-mono" id="rdm_month">-</span>
-                    </div>
-                    <div class="flex items-center justify-between pb-2 border-b border-slate-200/60">
-                        <span class="text-slate-500 font-semibold">วันที่ยื่นคำขอ:</span>
-                        <span class="font-bold text-slate-700" id="rdm_created_at">-</span>
-                    </div>
-                    <div class="flex items-center justify-between" id="rdm_updated_row">
-                        <span class="text-slate-500 font-semibold">อัปเดตล่าสุด:</span>
-                        <span class="font-bold text-slate-700" id="rdm_updated_at">-</span>
-                    </div>
-                </div>
+            <!-- Modal Body (2-Column Layout on Desktop) -->
+            <div class="flex-1 overflow-y-auto p-5 sm:p-6 bg-slate-50/50">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
-                <!-- เหตุผลในการขอ -->
-                <div class="p-4 bg-white rounded-2xl border border-slate-200/80 shadow-2xs space-y-1">
-                    <span class="text-xs font-bold text-slate-700 block">เหตุผลหรือรายละเอียดที่ระบุ:</span>
-                    <p class="text-xs text-slate-600 leading-relaxed whitespace-pre-wrap" id="rdm_reason">-</p>
-                </div>
-
-                <!-- ข้อความตอบกลับจากผู้ดูแล/แอดมิน (ถ้ามี) -->
-                <div id="rdm_remark_box" class="p-4 rounded-2xl border text-xs space-y-1 hidden">
-                    <div class="flex items-center gap-1.5 font-bold mb-1" id="rdm_remark_header">
-                        <i data-lucide="message-square" class="w-4 h-4"></i>
-                        <span>ข้อความตอบกลับจากเจ้าหน้าที่:</span>
-                    </div>
-                    <p class="leading-relaxed" id="rdm_remark_text">-</p>
-                </div>
-
-                <!-- การ์ดบิลที่ได้รับกลับมา (เมื่ออนุมัติและพบบิล) -->
-                <div id="rdm_invoice_box" class="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-emerald-50/90 via-teal-50/60 to-white border border-emerald-200 space-y-3 hidden">
-                    <div class="flex items-center justify-between flex-wrap gap-2">
-                        <div class="flex items-center gap-3">
-                            <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold shrink-0">
-                                <i data-lucide="receipt" class="w-5 h-5"></i>
+                    <!-- ฝั่งซ้าย: ข้อมูลคำขอ & ข้อความตอบกลับ -->
+                    <div class="lg:col-span-5 space-y-4">
+                        <!-- ข้อมูลสรุปคำขอ -->
+                        <div class="p-4 sm:p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs space-y-2.5 text-xs">
+                            <div class="font-bold text-slate-800 text-sm flex items-center gap-2 pb-2 border-b border-slate-100">
+                                <i data-lucide="file-text" class="w-4 h-4 text-rose-500"></i>
+                                <span>ข้อมูลคำขอของคุณ</span>
                             </div>
-                            <div>
-                                <div class="flex items-center gap-2">
-                                    <span class="font-display font-bold text-slate-800 text-sm" id="rdm_inv_code">#INV-00000</span>
-                                    <span id="rdm_inv_status_badge" class="px-2 py-0.5 text-[10px] font-bold rounded-md">
-                                        -
-                                    </span>
-                                </div>
-                                <div class="text-xs text-slate-500 font-mono mt-0.5">
-                                    ยอดชำระ: <b class="text-slate-800" id="rdm_inv_amount">฿0.00</b>
-                                </div>
+                            <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                                <span class="text-slate-500 font-semibold">ห้องพัก:</span>
+                                <span class="font-bold text-slate-800" id="rdm_room">-</span>
+                            </div>
+                            <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                                <span class="text-slate-500 font-semibold">รอบเดือนที่ขอ:</span>
+                                <span class="font-bold text-slate-900 font-mono" id="rdm_month">-</span>
+                            </div>
+                            <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                                <span class="text-slate-500 font-semibold">วันที่ยื่นคำขอ:</span>
+                                <span class="font-bold text-slate-700 font-mono" id="rdm_created_at">-</span>
+                            </div>
+                            <div class="flex items-center justify-between" id="rdm_updated_row">
+                                <span class="text-slate-500 font-semibold">อัปเดตล่าสุด:</span>
+                                <span class="font-bold text-slate-700 font-mono" id="rdm_updated_at">-</span>
+                            </div>
+                        </div>
+
+                        <!-- เหตุผลในการขอ -->
+                        <div class="p-4 bg-white rounded-2xl border border-slate-200/80 shadow-2xs space-y-1.5">
+                            <span class="text-xs font-bold text-slate-700 block">เหตุผลหรือรายละเอียดที่ระบุ:</span>
+                            <p class="text-xs text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-100 leading-relaxed whitespace-pre-wrap" id="rdm_reason">-</p>
+                        </div>
+
+                        <!-- ข้อความตอบกลับจากผู้ดูแล/แอดมิน (ถ้ามี) -->
+                        <div id="rdm_remark_box" class="p-4 rounded-2xl border text-xs space-y-1 hidden">
+                            <div class="flex items-center gap-1.5 font-bold mb-1" id="rdm_remark_header">
+                                <i data-lucide="message-square" class="w-4 h-4"></i>
+                                <span>ข้อความตอบกลับจากเจ้าหน้าที่:</span>
+                            </div>
+                            <p class="leading-relaxed" id="rdm_remark_text">-</p>
+                        </div>
+
+                        <!-- กล่องข้อความเมื่อรอตรวจสอบ (Pending) -->
+                        <div id="rdm_pending_notice" class="p-4 rounded-2xl bg-amber-50/80 border border-amber-200 text-xs text-amber-800 space-y-2 hidden">
+                            <div class="flex items-start gap-2">
+                                <i data-lucide="clock" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+                                <p class="leading-relaxed">
+                                    เจ้าหน้าที่นิติบุคคลกำลังตรวจสอบข้อมูลการชำระเงินของรอบเดือนนี้ เมื่ออนุมัติแล้ว คุณสามารถเปิดดูบิลและพิมพ์ใบเสร็จรับเงินได้จากหน้านี้ทันทีครับ
+                                </p>
+                            </div>
+                            <!-- ฟอร์มยกเลิกคำขอ -->
+                            <div class="pt-2 border-t border-amber-200/60 flex justify-end">
+                                <form action="tenant_retro_invoices.php?tab=history" method="POST" class="m-0" onsubmit="return confirm('คุณต้องการยกเลิกคำขอบิลย้อนหลังรอบเดือนนี้ใช่หรือไม่?');">
+                                    <input type="hidden" name="requestId" id="rdm_cancel_req_id" value="">
+                                    <button type="submit" name="cancel_retro_request" class="px-3.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-bold transition flex items-center gap-1 cursor-pointer shadow-2xs">
+                                        <i data-lucide="x" class="w-3.5 h-3.5"></i> ยกเลิกคำขอนี้
+                                    </button>
+                                </form>
                             </div>
                         </div>
                     </div>
 
-                    <div class="flex items-center gap-2 pt-2 border-t border-emerald-200/60 flex-wrap">
-                        <button type="button" id="rdm_view_inv_btn" class="px-4 py-2 bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-2xs cursor-pointer">
-                            <i data-lucide="eye" class="w-4 h-4 text-emerald-600"></i> ดูรายละเอียดบิลฉบับเต็ม
-                        </button>
-                        <a href="#" target="_blank" id="rdm_print_rcpt_btn" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-2xs cursor-pointer hidden">
-                            <i data-lucide="printer" class="w-4 h-4"></i> พิมพ์ใบเสร็จ (PDF)
-                        </a>
+                    <!-- ฝั่งขวา: รายละเอียดบิลฉบับเต็มในหน้านี้เลย -->
+                    <div class="lg:col-span-7">
+                        <div id="rdm_invoice_detail_container" class="text-xs">
+                            <!-- Rendered via JS -->
+                        </div>
                     </div>
-                </div>
 
-                <!-- กล่องข้อความเมื่อรอตรวจสอบ (Pending) -->
-                <div id="rdm_pending_notice" class="p-4 rounded-2xl bg-amber-50/80 border border-amber-200 text-xs text-amber-800 space-y-2 hidden">
-                    <div class="flex items-start gap-2">
-                        <i data-lucide="clock" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
-                        <p class="leading-relaxed">
-                            เจ้าหน้าที่นิติบุคคลกำลังตรวจสอบข้อมูลการชำระเงินของรอบเดือนนี้ เมื่ออนุมัติแล้ว คุณสามารถเปิดดูบิลและพิมพ์ใบเสร็จรับเงินได้จากหน้านี้ทันทีครับ
-                        </p>
-                    </div>
-                    <!-- ฟอร์มยกเลิกคำขอ -->
-                    <div class="pt-2 border-t border-amber-200/60 flex justify-end">
-                        <form action="tenant_retro_invoices.php?tab=history" method="POST" class="m-0" onsubmit="return confirm('คุณต้องการยกเลิกคำขอบิลย้อนหลังรอบเดือนนี้ใช่หรือไม่?');">
-                            <input type="hidden" name="requestId" id="rdm_cancel_req_id" value="">
-                            <button type="submit" name="cancel_retro_request" class="px-3.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-bold transition flex items-center gap-1 cursor-pointer shadow-2xs">
-                                <i data-lucide="x" class="w-3.5 h-3.5"></i> ยกเลิกคำขอนี้
-                            </button>
-                        </form>
-                    </div>
                 </div>
-
             </div>
 
             <!-- Modal Footer -->
-            <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end">
-                <button type="button" onclick="closeRetroDetailModal()" class="px-5 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer shadow-2xs">
+            <div class="px-6 py-4 bg-white border-t border-slate-100 flex justify-end shrink-0">
+                <button type="button" onclick="closeRetroDetailModal()" class="px-5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer">
                     ปิดหน้าต่าง
                 </button>
             </div>
@@ -1233,27 +1207,142 @@ if (!empty($matchedInvIds)) {
                 remarkBox.classList.add('hidden');
             }
 
-            const invBox = document.getElementById('rdm_invoice_box');
-            const viewBtn = document.getElementById('rdm_view_inv_btn');
-            const printBtn = document.getElementById('rdm_print_rcpt_btn');
-            if (req.matchedInvoiceId) {
-                invBox.classList.remove('hidden');
-                document.getElementById('rdm_inv_code').textContent = '#INV-' + String(req.matchedInvoiceId).padStart(5, '0');
-                const stBadge = document.getElementById('rdm_inv_status_badge');
-                if (req.matchedInvoiceStatus === 'Paid') {
-                    stBadge.className = 'px-2 py-0.5 text-[10px] font-bold rounded-md bg-emerald-100 text-emerald-700';
-                    stBadge.textContent = 'ชำระแล้ว (มีใบเสร็จ)';
-                    printBtn.classList.remove('hidden');
-                    printBtn.href = 'print_receipt.php?id=' + req.matchedInvoiceId;
+            const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+            const invContainer = document.getElementById('rdm_invoice_detail_container');
+            if (invContainer) {
+                if (req.matchedInvoiceId) {
+                    const inv = window.tenantInvoices ? (window.tenantInvoices[req.matchedInvoiceId] || window.tenantInvoices[String(req.matchedInvoiceId)]) : null;
+                    const invCode = '#INV-' + String(req.matchedInvoiceId).padStart(5, '0');
+                    if (inv) {
+                        const isPaid = inv.status === 'Paid';
+                        const isPendingSlip = inv.status === 'Pending Approval';
+                        const fmt = (n) => Number(n || 0).toLocaleString('th-TH', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                        const otherFee = Number(inv.otherFee || 0);
+                        const otherNote = inv.otherFeeRemark || (otherFee > 0 ? (Math.abs(otherFee - 20) < 0.01 ? 'ค่าขยะ (20.00 บาท)' : 'ค่าบริการอื่นๆ ตามสัญญา') : '-');
+
+                        let invBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800 border border-rose-200"><i data-lucide="hourglass" class="w-3 h-3"></i> ยังไม่ชำระเงิน</span>`;
+                        if (isPaid) {
+                            invBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200"><i data-lucide="check-circle-2" class="w-3 h-3"></i> ชำระเงินแล้ว</span>`;
+                        } else if (isPendingSlip) {
+                            invBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200"><i data-lucide="clock" class="w-3 h-3"></i> รอตรวจสอบสลิป</span>`;
+                        }
+
+                        invContainer.innerHTML = `
+                            <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+                                <div class="px-5 py-3.5 border-b border-slate-100 bg-slate-50/90 flex items-center justify-between gap-2 flex-wrap">
+                                    <div class="flex items-center gap-2.5 flex-wrap">
+                                        <span class="font-mono font-extrabold text-sm text-slate-900">${invCode}</span>
+                                        ${invBadge}
+                                        <span class="text-xs text-slate-500">รอบเดือน <b class="text-slate-800">${escHtml(inv.billingMonth || req.requestedMonth)}</b></span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        ${inv.createdAt && inv.createdAt !== '-' ? `<span class="text-[11px] text-slate-400 font-mono">ออกบิล: ${escHtml(inv.createdAt)}</span>` : ''}
+                                        ${isPaid ? `<a href="print_receipt.php?id=${inv.invoiceId}" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-2xs"><i data-lucide="printer" class="w-3.5 h-3.5"></i> พิมพ์ใบเสร็จ (PDF)</a>` : `<a href="view_invoices.php" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition shadow-2xs"><i data-lucide="credit-card" class="w-3.5 h-3.5"></i> ไปหน้าชำระเงิน</a>`}
+                                    </div>
+                                </div>
+
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-left text-xs border-collapse">
+                                        <thead>
+                                            <tr class="bg-slate-50/60 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase">
+                                                <th class="py-2.5 px-4">รายการค่าใช้จ่าย</th>
+                                                <th class="py-2.5 px-3">รายละเอียด / เลขมิเตอร์</th>
+                                                <th class="py-2.5 px-4 text-right">จำนวนเงิน</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-slate-100">
+                                            <tr>
+                                                <td class="py-3 px-4">
+                                                    <div class="font-bold text-slate-800 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-indigo-500"></span>ค่าเช่าห้องพัก</div>
+                                                </td>
+                                                <td class="py-3 px-3 text-slate-500">อัตราตามสัญญาเช่า</td>
+                                                <td class="py-3 px-4 text-right font-mono font-bold text-slate-900">฿${fmt(inv.rentPrice)}</td>
+                                            </tr>
+                                            <tr class="bg-sky-50/20">
+                                                <td class="py-3 px-4">
+                                                    <div class="font-bold text-sky-800 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-sky-500"></span>ค่าน้ำประปา</div>
+                                                    <div class="text-[10px] text-sky-600 pl-3.5">หน่วยละ ${Number(inv.waterRate || 18).toFixed(2)} บาท</div>
+                                                </td>
+                                                <td class="py-3 px-3 text-slate-600">มิเตอร์ ${inv.waterPrev || 0} ➔ ${inv.waterCurr || 0} (${inv.waterUnits || 0} หน่วย)</td>
+                                                <td class="py-3 px-4 text-right font-mono font-bold text-sky-700">฿${fmt(inv.waterTotal)}</td>
+                                            </tr>
+                                            <tr class="bg-amber-50/20">
+                                                <td class="py-3 px-4">
+                                                    <div class="font-bold text-amber-800 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-500"></span>ค่ากระแสไฟฟ้า</div>
+                                                    <div class="text-[10px] text-amber-600 pl-3.5">หน่วยละ ${Number(inv.electricRate || 7).toFixed(2)} บาท</div>
+                                                </td>
+                                                <td class="py-3 px-3 text-slate-600">มิเตอร์ ${inv.electricPrev || 0} ➔ ${inv.electricCurr || 0} (${inv.electricUnits || 0} หน่วย)</td>
+                                                <td class="py-3 px-4 text-right font-mono font-bold text-amber-700">฿${fmt(inv.electricTotal)}</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="py-3 px-4">
+                                                    <div class="font-bold text-slate-800 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-purple-400"></span>ค่าบริการอื่นๆ</div>
+                                                </td>
+                                                <td class="py-3 px-3 text-slate-600">${escHtml(otherNote)}</td>
+                                                <td class="py-3 px-4 text-right font-mono font-bold text-slate-900">฿${fmt(otherFee)}</td>
+                                            </tr>
+                                        </tbody>
+                                        <tfoot>
+                                            <tr class="bg-gradient-to-r from-rose-50 to-pink-50 border-t-2 border-rose-200/80">
+                                                <td colspan="2" class="py-3.5 px-4 text-right font-bold text-slate-700 text-xs sm:text-sm">
+                                                    ยอดรวมสุทธิทั้งสิ้น:
+                                                    ${inv.dueDate && inv.dueDate !== '-' ? `<span class="block text-[10px] font-normal text-slate-500">ครบกำหนด: ${escHtml(inv.dueDate)}</span>` : ''}
+                                                </td>
+                                                <td class="py-3.5 px-4 text-right font-black text-rose-600 font-mono text-base sm:text-lg">฿${fmt(inv.totalAmount)}</td>
+                                            </tr>
+                                        </tfoot>
+                                    </table>
+                                </div>
+
+                                ${inv.slipImage && inv.slipImage.trim() !== '' ? `
+                                    <div class="px-4 py-3 border-t border-slate-100 bg-slate-50/60 flex items-center justify-between gap-3 flex-wrap">
+                                        <div class="flex items-center gap-3">
+                                            <img src="${escHtml(inv.slipImage)}" alt="สลิปโอนเงิน" onclick="window.open('${escHtml(inv.slipImage)}', '_blank')" class="w-12 h-12 rounded-xl object-cover border border-slate-200 shadow-2xs cursor-pointer hover:opacity-90 transition">
+                                            <div>
+                                                <div class="font-bold text-slate-800">หลักฐานสลิปโอนเงินที่แนบไว้</div>
+                                                <div class="text-[11px] text-slate-500">${inv.paidAt && inv.paidAt !== '-' ? 'ชำระเมื่อ: ' + escHtml(inv.paidAt) + ' น. • ' : ''}คลิกที่รูปเพื่อดูภาพใหญ่</div>
+                                            </div>
+                                        </div>
+                                        <button type="button" onclick="window.open('${escHtml(inv.slipImage)}', '_blank')" class="inline-flex items-center gap-1 px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold transition cursor-pointer">
+                                            <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i> ดูสลิปเต็ม
+                                        </button>
+                                    </div>
+                                ` : `
+                                    <div class="px-4 py-2.5 border-t border-slate-100 bg-slate-50/40 text-[11px] text-slate-400 flex items-center justify-between gap-2 flex-wrap">
+                                        <span class="flex items-center gap-1.5"><i data-lucide="image-off" class="w-3.5 h-3.5"></i> ไม่มีรูปสลิปแนบในบิลนี้</span>
+                                        ${inv.paidAt && inv.paidAt !== '-' ? `<span class="font-mono text-emerald-700 font-semibold">ชำระเมื่อ: ${escHtml(inv.paidAt)} น.</span>` : ''}
+                                    </div>
+                                `}
+                            </div>
+                        `;
+                    } else {
+                        const isPaid = req.matchedInvoiceStatus === 'Paid';
+                        invContainer.innerHTML = `
+                            <div class="bg-white p-5 rounded-2xl border border-slate-200 space-y-2">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="font-mono font-bold text-sm text-slate-800">${invCode}</span>
+                                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${isPaid ? 'ชำระแล้ว' : 'รอชำระ'}</span>
+                                </div>
+                                <div class="flex items-center justify-between text-slate-600 pt-2 border-t border-slate-100">
+                                    <span>ยอดชำระ: <b class="font-mono text-slate-900">฿${Number(req.matchedTotalAmount || 0).toLocaleString('th-TH', {minimumFractionDigits: 2})}</b></span>
+                                    ${isPaid ? `<a href="print_receipt.php?id=${req.matchedInvoiceId}" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition"><i data-lucide="printer" class="w-3.5 h-3.5"></i> พิมพ์ใบเสร็จ (PDF)</a>` : ''}
+                                </div>
+                            </div>
+                        `;
+                    }
                 } else {
-                    stBadge.className = 'px-2 py-0.5 text-[10px] font-bold rounded-md bg-amber-100 text-amber-700';
-                    stBadge.textContent = 'รอชำระ';
-                    printBtn.classList.add('hidden');
+                    invContainer.innerHTML = `
+                        <div class="bg-white p-6 rounded-2xl border border-dashed border-slate-300 text-center space-y-2 py-10">
+                            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+                                <i data-lucide="file-search" class="w-6 h-6"></i>
+                            </div>
+                            <h4 class="font-bold text-slate-700 text-sm">ยังไม่มีบิลสำหรับรอบเดือนนี้ในระบบ</h4>
+                            <p class="text-xs text-slate-500 max-w-sm mx-auto">
+                                ${status === 'Pending' ? 'คำขออยู่ระหว่างรอเจ้าหน้าที่ตรวจสอบและออกบิลให้ เมื่ออนุมัติแล้วบิลจะแสดงที่หน้านี้ทันทีครับ' : 'ไม่มีข้อมูลบิลที่เชื่อมโยงกับคำขอนี้'}
+                            </p>
+                        </div>
+                    `;
                 }
-                document.getElementById('rdm_inv_amount').textContent = '฿' + Number(req.matchedTotalAmount || 0).toLocaleString('th-TH', {minimumFractionDigits: 2});
-                viewBtn.setAttribute('onclick', 'closeRetroDetailModal(); openTenantInvoiceModal(' + req.matchedInvoiceId + ')');
-            } else {
-                invBox.classList.add('hidden');
             }
 
             const pendingNotice = document.getElementById('rdm_pending_notice');
@@ -1282,42 +1371,6 @@ if (!empty($matchedInvIds)) {
                 closeRetroDetailModal();
             }
         });
-
-        // 🌟 Real-time Status Polling (ตรวจสอบสถานะคำขอย้อนหลังทุก 8 วินาที) 🌟
-        let lastKnownPendingCount = <?php echo (int)$countPending; ?>;
-        let lastKnownLatestStatus = '<?php echo $latestPendingRequest ? $latestPendingRequest['status'] : 'None'; ?>';
-
-        function pollRetroStatus() {
-            fetch('tenant_retro_invoices.php?check_status=1')
-                .then(r => r.json())
-                .then(data => {
-                    if (!data || !data.success) return;
-                    
-                    const newPendingCount = data.pendingCount || 0;
-                    const latest = data.latest;
-                    const newStatus = latest ? latest.status : 'None';
-
-                    // หากจำนวนรอตรวจเปลี่ยน หรือสถานะของคำขอล่าสุดเปลี่ยน
-                    if (newPendingCount !== lastKnownPendingCount || (latest && newStatus !== lastKnownLatestStatus)) {
-                        const banner = document.getElementById('realtimeNoticeBanner');
-                        const text = document.getElementById('realtimeNoticeText');
-                        if (banner) {
-                            if (newStatus === 'Approved') {
-                                text.textContent = '🎉 เยี่ยมมาก! แอดมินได้อนุมัติคำขอบิลย้อนหลังของคุณแล้ว กดรีเฟรชเพื่อดูบิลหรือพิมพ์ใบเสร็จ';
-                            } else if (newStatus === 'Rejected') {
-                                text.textContent = 'ℹ️ แอดมินได้อัปเดตสถานะคำขอบิลย้อนหลังของคุณแล้ว กดรีเฟรชเพื่อดูรายละเอียด';
-                            } else {
-                                text.textContent = '🔔 มีการอัปเดตสถานะคำขอบิลย้อนหลังของคุณในระบบเรียลไทม์';
-                            }
-                            banner.classList.remove('hidden');
-                        }
-                    }
-                })
-                .catch(err => console.log('Polling check skipped', err));
-        }
-
-        // เริ่ม Polling ทุก 8 วินาที
-        setInterval(pollRetroStatus, 8000);
 
         // Auto close alerts
         setTimeout(() => {

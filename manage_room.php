@@ -1179,18 +1179,6 @@ $initialFilter = isset($_GET['filter']) ? trim($_GET['filter']) : 'all';
             บริหารผังห้องพัก ตรวจสอบคำขอต่ออายุสัญญาเช่า และดำเนินการย้ายเข้า/ย้ายออกได้ครบในที่เดียว
           </p>
         </div>
-
-        <!-- Quick Top Action Buttons -->
-        <div class="flex flex-wrap items-center gap-3 shrink-0">
-          <button type="button" onclick="document.getElementById('addRoomModal').classList.remove('hidden')" class="px-4 py-2.5 bg-white hover:bg-stone-50 text-slate-700 rounded-2xl text-xs sm:text-sm font-bold transition flex items-center gap-2 cursor-pointer border border-stone-200 shadow-2xs active:scale-95">
-            <i data-lucide="plus-circle" class="w-4 h-4 text-emerald-600"></i>
-            <span>เพิ่มห้องใหม่</span>
-          </button>
-          <a href="check_in_form.php" class="px-5 py-2.5 bg-gradient-to-r from-rose-600 via-rose-500 to-pink-600 hover:from-rose-700 hover:to-pink-700 text-white rounded-2xl text-xs sm:text-sm font-bold transition flex items-center gap-2 shadow-sm shadow-rose-600/25 active:scale-95 cursor-pointer">
-            <i data-lucide="file-signature" class="w-4 h-4"></i>
-            <span>ทำสัญญาเช่า (ย้ายเข้า)</span>
-          </a>
-        </div>
       </div>
     </div>
 
@@ -1242,6 +1230,18 @@ $initialFilter = isset($_GET['filter']) ? trim($_GET['filter']) : 'all';
           <?php endif; ?>
         </button>
 
+      </div>
+
+      <!-- Quick Action Buttons (แสดงเฉพาะแท็บผังห้องพัก) -->
+      <div id="roomsTabActions" class="flex flex-wrap items-center gap-2.5 shrink-0 <?php echo $initialTab !== 'rooms' ? 'hidden' : ''; ?>">
+        <button type="button" onclick="document.getElementById('addRoomModal').classList.remove('hidden')" class="px-4 py-2.5 bg-white hover:bg-stone-50 text-slate-700 rounded-2xl text-xs sm:text-sm font-bold transition flex items-center gap-2 cursor-pointer border border-stone-200 shadow-2xs active:scale-95">
+          <i data-lucide="plus-circle" class="w-4 h-4 text-emerald-600"></i>
+          <span>เพิ่มห้องใหม่</span>
+        </button>
+        <a href="check_in_form.php" class="px-5 py-2.5 bg-gradient-to-r from-rose-600 via-rose-500 to-pink-600 hover:from-rose-700 hover:to-pink-700 text-white rounded-2xl text-xs sm:text-sm font-bold transition flex items-center gap-2 shadow-sm shadow-rose-600/25 active:scale-95 cursor-pointer">
+          <i data-lucide="file-signature" class="w-4 h-4"></i>
+          <span>ทำสัญญาเช่า (ย้ายเข้า)</span>
+        </a>
       </div>
     </div>
 
@@ -5051,7 +5051,10 @@ $initialFilter = isset($_GET['filter']) ? trim($_GET['filter']) : 'all';
 
         });
 
-
+        const roomsTabActions = document.getElementById('roomsTabActions');
+        if (roomsTabActions) {
+            roomsTabActions.classList.toggle('hidden', tab !== 'rooms');
+        }
 
         // อัปเดต URL เพื่อให้แชร์หรือรีเฟรชกลับมาแท็บเดิมได้ทันที
 

@@ -1078,7 +1078,7 @@ foreach ($requests as $r) {
 
 
 
-                <img src="<?php echo htmlspecialchars($req['requestImage']); ?>" class="w-full h-full object-cover transition group-hover/img:scale-105" alt="รูปปัญหา" onerror="this.onerror=null; this.style.display='none';">
+                <img src="<?php echo htmlspecialchars($req['requestImage']); ?>" class="w-full h-full object-cover transition group-hover/img:scale-105" alt="รูปปัญหา" onerror="if(!this.dataset.fallback && !this.src.includes('jasmin.sourceped.com')){this.dataset.fallback='1';this.src='https://jasmin.sourceped.com/'+this.getAttribute('src').replace(/^(\.\/|\/)/,'');}">
 
 
 
