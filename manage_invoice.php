@@ -424,9 +424,17 @@ try {
         $retroRequests = $stmtRetro->fetchAll(PDO::FETCH_ASSOC);
     }
 } catch(Throwable $e) {}
-$pendingRetroCount = count(array_filter($retroRequests, function($req) {
+$countRetroTotal = count($retroRequests);
+$countRetroPending = count(array_filter($retroRequests, function($req) {
     return ($req['status'] ?? '') === 'Pending';
 }));
+$countRetroApproved = count(array_filter($retroRequests, function($req) {
+    return ($req['status'] ?? '') === 'Approved';
+}));
+$countRetroRejected = count(array_filter($retroRequests, function($req) {
+    return ($req['status'] ?? '') === 'Rejected';
+}));
+$pendingRetroCount = $countRetroPending;
 // ดึงรายการห้องที่มีผู้เช่าอยู่จริง พร้อมเลขมิเตอร์น้ำ-ไฟล่าสุดของแต่ละห้อง และข้อมูลสัญญาค่าบริการ (ที่จอดรถ, เน็ต)
 $rooms = $conn->query("
     SELECT r.roomId, r.roomNumber, r.rentPrice, u.fullName, l.tenantId,
@@ -1539,6 +1547,32 @@ if ($step === 2) {
           </div>
         </div>
 
+        <!-- 🌟 แผงตัวกรองสถานะของคำขอ (เหมือนของผู้เช่า) 🌟 -->
+        <div class="mt-4 pt-3 border-t border-rose-100/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-xs font-bold text-slate-500">กรองสถานะของคำขอ:</span>
+            <div class="flex items-center gap-1.5 overflow-x-auto hide-scrollbar" id="retroStatusFilterTabs">
+              <button type="button" onclick="filterRetroStatus('all', this)" class="retro-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-slate-900 text-white cursor-pointer shadow-2xs" data-filter="all">
+                ทั้งหมด (<?php echo $countRetroTotal; ?>)
+              </button>
+              <button type="button" onclick="filterRetroStatus('Pending', this)" class="retro-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 cursor-pointer shadow-2xs" data-filter="Pending">
+                ⏳ รอตรวจสอบ (<?php echo $countRetroPending; ?>)
+              </button>
+              <button type="button" onclick="filterRetroStatus('Approved', this)" class="retro-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 cursor-pointer shadow-2xs" data-filter="Approved">
+                ✅ อนุมัติส่งบิลแล้ว (<?php echo $countRetroApproved; ?>)
+              </button>
+              <?php if($countRetroRejected > 0): ?>
+              <button type="button" onclick="filterRetroStatus('Rejected', this)" class="retro-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 cursor-pointer shadow-2xs" data-filter="Rejected">
+                ❌ ยกเลิก/ไม่อนุมัติ (<?php echo $countRetroRejected; ?>)
+              </button>
+              <?php endif; ?>
+            </div>
+          </div>
+          <div class="text-[11px] text-slate-400 font-medium">
+            คลิกปุ่มเพื่อกรองคำขอตามสถานะ
+          </div>
+        </div>
+
         <!-- ตารางรายการคำขอ (แสดงข้อมูลสรุปคร่าวๆ คลิกเพื่อดูรายละเอียดทั้งหมด) -->
         <div class="mt-4 overflow-x-auto">
           <table class="w-full text-left text-xs sm:text-sm">
@@ -1586,7 +1620,9 @@ if ($step === 2) {
                   $req['updatedAtDisplay'] = $updatedAtDisplay;
                   $retroMapForJs[(int)$req['requestId']] = $req;
                 ?>
-                <tr onclick="openInspectRetroModal(<?php echo (int)$req['requestId']; ?>)" class="hover:bg-rose-50/60 hover:shadow-2xs transition duration-150 cursor-pointer group">
+                <tr onclick="openInspectRetroModal(<?php echo (int)$req['requestId']; ?>)" 
+                    data-retro-status="<?php echo htmlspecialchars($st); ?>"
+                    class="retro-request-row hover:bg-rose-50/60 hover:shadow-2xs transition duration-150 cursor-pointer group">
                   <td class="py-3.5 px-4">
                     <div class="flex items-center gap-2.5">
                       <span class="inline-flex items-center justify-center px-2.5 py-1 rounded-xl bg-rose-50 text-rose-700 font-bold border border-rose-200 whitespace-nowrap shrink-0">
@@ -1634,21 +1670,25 @@ if ($step === 2) {
                   </td>
                   <td class="py-3.5 px-4 text-center whitespace-nowrap">
                     <?php if($st === 'Pending'): ?>
-                      <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span> รออนุมัติ
+                      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 shadow-2xs">
+                        <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                        <span>รอตรวจสอบ</span>
                       </span>
                     <?php elseif($st === 'Approved'): ?>
-                      <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> อนุมัติแล้ว
+                      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 shadow-2xs">
+                        <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-600"></i>
+                        <span>อนุมัติส่งบิลแล้ว</span>
                       </span>
                     <?php elseif($st === 'Rejected'): ?>
                       <?php if(($req['adminRemark'] ?? '') === 'ผู้เช่ายกเลิกคำขอด้วยตนเอง'): ?>
-                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200">
-                          <i data-lucide="user-x" class="w-3.5 h-3.5 text-slate-500"></i> ผู้เช่ายกเลิกเอง
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200 shadow-2xs">
+                          <i data-lucide="user-x" class="w-3.5 h-3.5 text-slate-500"></i>
+                          <span>ผู้เช่ายกเลิกเอง</span>
                         </span>
                       <?php else: ?>
-                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                          <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> แอดมินยกเลิก
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200 shadow-2xs">
+                          <i data-lucide="x-circle" class="w-3.5 h-3.5 text-slate-500"></i>
+                          <span>ยกเลิก</span>
                         </span>
                       <?php endif; ?>
                     <?php endif; ?>
@@ -1661,6 +1701,14 @@ if ($step === 2) {
                   </td>
                 </tr>
                 <?php endforeach; ?>
+                <tr id="retroEmptyFilterRow" style="display: none;">
+                  <td colspan="6" class="text-center py-10 text-slate-400">
+                    <div class="flex flex-col items-center justify-center gap-2">
+                      <i data-lucide="filter-x" class="w-8 h-8 text-slate-300 stroke-1"></i>
+                      <p class="text-sm font-semibold">ไม่พบคำขอในสถานะที่เลือก</p>
+                    </div>
+                  </td>
+                </tr>
               <?php endif; ?>
             </tbody>
           </table>
@@ -3408,25 +3456,26 @@ if ($step === 2) {
             }
         }
 
-        // สถานะคำขอ
-        const statusEl = document.getElementById('inspectRetroStatusBadge');
-        if (statusEl) {
+        // สถานะคำขอ (แสดงทั้งที่หัว Modal และในการ์ดข้อมูล เหมือนฝั่งผู้เช่า)
+        const setBadgeHtml = (el) => {
+            if (!el) return;
             if (st === 'Pending') {
-                statusEl.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200';
-                statusEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span> รออนุมัติ`;
+                el.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 shadow-2xs';
+                el.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span> <span>รอตรวจสอบ</span>`;
             } else if (st === 'Approved') {
-                statusEl.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
-                statusEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> อนุมัติแล้ว`;
+                el.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 shadow-2xs';
+                el.innerHTML = `<i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-600"></i> <span>อนุมัติส่งบิลแล้ว</span>`;
             } else {
                 const isSelfCancel = (req.adminRemark || '') === 'ผู้เช่ายกเลิกคำขอด้วยตนเอง';
-                statusEl.className = isSelfCancel
-                    ? 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200'
-                    : 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200';
-                statusEl.innerHTML = isSelfCancel
-                    ? `<i data-lucide="user-x" class="w-3 h-3"></i> ผู้เช่ายกเลิกเอง`
-                    : `<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> แอดมินยกเลิก`;
+                el.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200 shadow-2xs';
+                el.innerHTML = isSelfCancel
+                    ? `<i data-lucide="user-x" class="w-3.5 h-3.5 text-slate-500"></i> <span>ผู้เช่ายกเลิกเอง</span>`
+                    : `<i data-lucide="x-circle" class="w-3.5 h-3.5 text-slate-500"></i> <span>ยกเลิก</span>`;
             }
-        }
+        };
+
+        setBadgeHtml(document.getElementById('inspectRetroStatusBadge'));
+        setBadgeHtml(document.getElementById('inspectRetroCardStatusBadge'));
 
         // เอกสารแนบ / สลิป
         const slipWrap = document.getElementById('inspectRetroSlipWrap');
@@ -3675,6 +3724,32 @@ if ($step === 2) {
         var img = document.getElementById('retroSlipPreviewImage');
         if (img) img.src = '';
     }
+
+    // ฟังก์ชันกรองสถานะของคำขอ (Tab 3: คำขอบิลย้อนหลัง)
+    function filterRetroStatus(status, btn) {
+        document.querySelectorAll('.retro-filter-btn').forEach(b => {
+            b.className = 'retro-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 cursor-pointer shadow-2xs';
+        });
+        if (btn) {
+            btn.className = 'retro-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-slate-900 text-white cursor-pointer shadow-2xs';
+        }
+        const rows = document.querySelectorAll('.retro-request-row');
+        let visibleCount = 0;
+        rows.forEach(r => {
+            const rowStatus = r.getAttribute('data-retro-status') || '';
+            if (status === 'all' || rowStatus === status) {
+                r.style.display = '';
+                visibleCount++;
+            } else {
+                r.style.display = 'none';
+            }
+        });
+        const emptyRow = document.getElementById('retroEmptyFilterRow');
+        if (emptyRow) {
+            emptyRow.style.display = (visibleCount === 0) ? '' : 'none';
+        }
+        if (window.lucide) lucide.createIcons();
+    }
 </script>
 
 <!-- Modal สำหรับดูรายละเอียดคำขอบิลย้อนหลัง + แสดงบิลในหน้าเดียว (หน้าจอใหญ่ขึ้น ชัดเจน) -->
@@ -3710,6 +3785,10 @@ if ($step === 2) {
               <div class="font-bold text-slate-800 text-sm flex items-center gap-2 pb-2 border-b border-slate-100">
                 <i data-lucide="file-text" class="w-4 h-4 text-indigo-600"></i>
                 <span>ข้อมูลคำขอจากผู้เช่า</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
+                <span class="text-slate-500 font-semibold">สถานะของคำขอ:</span>
+                <span id="inspectRetroCardStatusBadge">-</span>
               </div>
               <div class="flex items-center justify-between gap-2">
                 <span class="text-slate-500">ผู้ยื่นคำขอ:</span>
