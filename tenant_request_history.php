@@ -702,20 +702,6 @@ foreach ($requests as $r) {
 
           </a>
 
-          <a href="tenant_dashboard.php" class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5" title="กลับหน้าหลัก">
-
-            <i data-lucide="arrow-left" class="w-4 h-4"></i>
-
-            <span class="hidden sm:inline">กลับหน้าหลัก</span>
-
-          </a>
-
-
-
-          <div class="w-px h-6 bg-slate-200"></div>
-
-
-
           <!-- ลิงก์โปรไฟล์ของผู้เช่า (ตรงรูปวงกลม + ชื่อและเลขห้อง) -->
           <a href="profile.php" class="flex items-center gap-2 p-1 sm:p-1.5 sm:px-2.5 hover:bg-rose-50/70 rounded-full transition border border-transparent hover:border-rose-200 group" title="แก้ไขโปรไฟล์">
             <div class="w-8 h-8 rounded-full bg-rose-100 text-rose-700 flex items-center justify-center font-bold text-xs border border-rose-200 shadow-2xs shrink-0 group-hover:scale-105 transition">
@@ -727,16 +713,10 @@ foreach ($requests as $r) {
             </div>
           </a>
 
-
-
-          <!-- ปุ่มออกจากระบบ (อยู่มุมขวาบนตรงชื่อ) -->
-
-          <a href="logout.php" onclick="return confirm('ยืนยันออกจากระบบ?');" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 hover:text-rose-700 border border-rose-200 text-xs font-bold transition shadow-2xs cursor-pointer shrink-0" title="ออกจากระบบ">
-
-            <i data-lucide="log-out" class="w-4 h-4"></i>
-
-            <span class="hidden sm:inline">ออกจากระบบ</span>
-
+          <!-- ปุ่มกลับแดชบอร์ด (แทนที่ปุ่มออกจากระบบ) -->
+          <a href="tenant_dashboard.php" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-xl bg-white hover:bg-stone-50 text-slate-700 hover:text-slate-900 border border-stone-200 text-xs font-bold transition shadow-2xs cursor-pointer shrink-0 active:scale-95" title="กลับแดชบอร์ด">
+            <i data-lucide="arrow-left" class="w-4 h-4 text-slate-500"></i>
+            <span>กลับแดชบอร์ด</span>
           </a>
 
         </div>

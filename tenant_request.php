@@ -553,12 +553,6 @@ if (isset($_POST['submit_request'])) {
         <div class="flex items-center space-x-2 sm:space-x-3">
           <?php include 'includes/theme_toggle.php'; ?>
 
-           <a href="tenant_dashboard.php" class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
-              <i data-lucide="arrow-left" class="w-4 h-4"></i> <span class="hidden sm:inline">กลับหน้าหลัก</span><span class="sm:hidden">กลับ</span>
-           </a>
-
-           <div class="w-px h-6 bg-slate-200"></div>
-
 
 
            <!-- ลิงก์โปรไฟล์ของผู้เช่า (ตรงรูปวงกลม + ชื่อและเลขห้อง) -->
@@ -574,22 +568,10 @@ if (isset($_POST['submit_request'])) {
 
 
 
-          <!-- ปุ่มออกจากระบบ (อยู่มุมขวาบนตรงชื่อ) -->
-
-
-
-          <a href="logout.php" onclick="return confirm('ยืนยันออกจากระบบ?');" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 hover:text-rose-700 border border-rose-200 text-xs font-bold transition shadow-2xs cursor-pointer shrink-0" title="ออกจากระบบ">
-
-
-
-            <i data-lucide="log-out" class="w-4 h-4"></i>
-
-
-
-            <span class="hidden sm:inline">ออกจากระบบ</span>
-
-
-
+          <!-- ปุ่มกลับแดชบอร์ด (แทนที่ปุ่มออกจากระบบ) -->
+          <a href="tenant_dashboard.php" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-xl bg-white hover:bg-stone-50 text-slate-700 hover:text-slate-900 border border-stone-200 text-xs font-bold transition shadow-2xs cursor-pointer shrink-0 active:scale-95" title="กลับแดชบอร์ด">
+            <i data-lucide="arrow-left" class="w-4 h-4 text-slate-500"></i>
+            <span>กลับแดชบอร์ด</span>
           </a>
 
 

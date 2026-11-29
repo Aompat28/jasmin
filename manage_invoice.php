@@ -398,7 +398,18 @@ try {
                COALESCE(r.invoiceId, inv_direct.invoiceId, inv.invoiceId) AS matchedInvoiceId,
                COALESCE(inv_direct.status, inv.status) AS matchedInvoiceStatus, 
                COALESCE(inv_direct.totalAmount, inv.totalAmount) AS matchedTotalAmount,
-               COALESCE(inv_direct.billingMonth, inv.billingMonth) AS matchedBillingMonth
+               COALESCE(inv_direct.billingMonth, inv.billingMonth) AS matchedBillingMonth,
+               COALESCE(inv_direct.rentPrice, inv.rentPrice) AS matchedRentPrice,
+               COALESCE(inv_direct.waterPrev, inv.waterPrev) AS matchedWaterPrev,
+               COALESCE(inv_direct.waterCurr, inv.waterCurr) AS matchedWaterCurr,
+               COALESCE(inv_direct.waterUnitRate, inv.waterUnitRate) AS matchedWaterUnitRate,
+               COALESCE(inv_direct.electricPrev, inv.electricPrev) AS matchedElectricPrev,
+               COALESCE(inv_direct.electricCurr, inv.electricCurr) AS matchedElectricCurr,
+               COALESCE(inv_direct.electricUnitRate, inv.electricUnitRate) AS matchedElectricUnitRate,
+               COALESCE(inv_direct.otherFee, inv.otherFee) AS matchedOtherFee,
+               COALESCE(inv_direct.otherFeeNote, inv.otherFeeNote) AS matchedOtherFeeNote,
+               COALESCE(inv_direct.slipImage, inv.slipImage) AS matchedSlipImage,
+               COALESCE(inv_direct.createdAt, inv.createdAt) AS matchedCreatedAt
         FROM RetroactiveInvoiceRequests r
         LEFT JOIN Room rm ON r.roomId = rm.roomId
         LEFT JOIN User u ON r.tenantId = u.userId
@@ -1516,7 +1527,7 @@ if ($step === 2) {
                   <?php echo count($retroRequests); ?> คำขอ
                 </span>
               </div>
-              <p class="text-xs text-slate-500 mt-0.5">รายการคำขอที่ผู้เช่ายื่นขอบิลรอบเดือนย้อนหลัง ท่านสามารถกดอนุมัติเพื่อไปออกบิล หรือกดยกเลิกคำขอได้</p>
+              <p class="text-xs text-slate-500 mt-0.5">รายการคำขอที่ผู้เช่ายื่นขอบิลรอบเดือนย้อนหลัง • <span class="text-rose-600 font-semibold">คลิกที่ช่องหรือแถวใดก็ได้</span> เพื่อเปิดดูรายละเอียดคำขอและตรวจสอบบิลฉบับเต็ม</p>
             </div>
           </div>
 
@@ -1575,7 +1586,7 @@ if ($step === 2) {
                   $req['updatedAtDisplay'] = $updatedAtDisplay;
                   $retroMapForJs[(int)$req['requestId']] = $req;
                 ?>
-                <tr onclick="openInspectRetroModal(<?php echo (int)$req['requestId']; ?>)" class="hover:bg-rose-50/40 transition cursor-pointer group">
+                <tr onclick="openInspectRetroModal(<?php echo (int)$req['requestId']; ?>)" class="hover:bg-rose-50/60 hover:shadow-2xs transition duration-150 cursor-pointer group">
                   <td class="py-3.5 px-4">
                     <div class="flex items-center gap-2.5">
                       <span class="inline-flex items-center justify-center px-2.5 py-1 rounded-xl bg-rose-50 text-rose-700 font-bold border border-rose-200 whitespace-nowrap shrink-0">
@@ -1643,10 +1654,10 @@ if ($step === 2) {
                     <?php endif; ?>
                   </td>
                   <td class="py-3.5 px-4 text-right whitespace-nowrap">
-                    <button type="button" onclick="event.stopPropagation(); openInspectRetroModal(<?php echo (int)$req['requestId']; ?>)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 group-hover:bg-rose-600 group-hover:text-white transition cursor-pointer">
-                      <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                    <span class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200 shadow-2xs group-hover:bg-rose-600 group-hover:text-white group-hover:border-rose-600 transition">
                       <span>ดูรายละเอียด</span>
-                    </button>
+                      <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                    </span>
                   </td>
                 </tr>
                 <?php endforeach; ?>
@@ -3379,6 +3390,8 @@ if ($step === 2) {
         const reqType = req.requestType || 'PaidInvoice';
 
         document.getElementById('inspectRetroReqId').value = req.requestId || '';
+        const hiddenInvId = document.getElementById('inspectRetroInvoiceId');
+        if (hiddenInvId) hiddenInvId.value = req.matchedInvoiceId || '';
         document.getElementById('inspectRetroSub').textContent = 'ห้อง ' + (req.roomNumber || '-') + ' • คุณ ' + (req.tenantName || '-');
         document.getElementById('inspectRetroTenantName').textContent = (req.tenantName || '-') + (req.tenantPhone ? ' (' + req.tenantPhone + ')' : '');
         document.getElementById('inspectRetroMonth').textContent = req.reqMonthDisplay || req.requestedMonth || '-';
@@ -3432,7 +3445,26 @@ if ($step === 2) {
         // บิลที่ตรวจพบในระบบ (แสดงรายละเอียดบิลจริงในหน้านี้เลย)
         const invBox = document.getElementById('inspectRetroInvoiceBox');
         if (req.matchedInvoiceId) {
-            const inv = (typeof invoiceMap !== 'undefined') ? invoiceMap[req.matchedInvoiceId] : null;
+            let inv = (typeof invoiceMap !== 'undefined' && invoiceMap[req.matchedInvoiceId]) ? invoiceMap[req.matchedInvoiceId] : null;
+            if (!inv) {
+                inv = {
+                    invoiceId: req.matchedInvoiceId,
+                    status: req.matchedInvoiceStatus || 'Unpaid',
+                    totalAmount: req.matchedTotalAmount || 0,
+                    billingMonth: req.matchedBillingMonth || req.requestedMonth,
+                    rentPrice: req.matchedRentPrice || 0,
+                    waterPrev: req.matchedWaterPrev || 0,
+                    waterCurr: req.matchedWaterCurr || 0,
+                    waterUnitRate: req.matchedWaterUnitRate || 18,
+                    electricPrev: req.matchedElectricPrev || 0,
+                    electricCurr: req.matchedElectricCurr || 0,
+                    electricUnitRate: req.matchedElectricUnitRate || 8,
+                    otherFee: req.matchedOtherFee || 0,
+                    otherFeeNote: req.matchedOtherFeeNote || '',
+                    slipImage: req.matchedSlipImage || '',
+                    createdAt: req.matchedCreatedAt || ''
+                };
+            }
             const invCode = '#INV-' + String(req.matchedInvoiceId).padStart(5, '0');
             if (inv) {
                 const isPaid = inv.status === 'Paid';
@@ -3469,7 +3501,8 @@ if ($step === 2) {
                             <span class="text-xs text-slate-500">รอบเดือน <b class="text-slate-700">${escRetro(inv.billingMonth || req.requestedMonth)}</b></span>
                         </div>
                         <div class="flex items-center gap-2">
-                            ${inv.createdAt ? `<span class="text-[11px] text-slate-400 font-mono">ออกบิล: ${escRetro(inv.createdAt)}</span>` : ''}
+                            ${inv.createdAt ? `<span class="text-[11px] text-slate-400 font-mono hidden sm:inline">ออกบิล: ${escRetro(inv.createdAt)}</span>` : ''}
+                            <button type="button" onclick="openInvoiceDetailModal(${inv.invoiceId})" class="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg text-[11px] font-bold transition shadow-2xs cursor-pointer"><i data-lucide="external-link" class="w-3 h-3 text-slate-500"></i> ดูบิลเต็มจอ</button>
                             ${isPaid ? `<a href="print_receipt.php?id=${inv.invoiceId}" target="_blank" class="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-bold transition shadow-2xs"><i data-lucide="printer" class="w-3 h-3"></i> พิมพ์ใบเสร็จ</a>` : ''}
                         </div>
                     </div>
@@ -3644,9 +3677,9 @@ if ($step === 2) {
     }
 </script>
 
-<!-- Modal สำหรับดูรายละเอียดคำขอบิลย้อนหลัง + แสดงบิลในหน้าเดียว -->
-<div id="inspectRetroModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-0 sm:p-4" onclick="closeInspectRetroModal()">
-  <div class="modal-enter w-full h-full sm:h-auto sm:max-h-[92vh] max-w-none sm:max-w-[94vw] lg:max-w-6xl bg-white rounded-none sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col" onclick="event.stopPropagation()">
+<!-- Modal สำหรับดูรายละเอียดคำขอบิลย้อนหลัง + แสดงบิลในหน้าเดียว (หน้าจอใหญ่ขึ้น ชัดเจน) -->
+<div id="inspectRetroModal" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-md flex items-center justify-center p-0 sm:p-3 md:p-6 overflow-y-auto" onclick="closeInspectRetroModal()">
+  <div class="modal-enter w-full h-full sm:h-[92vh] max-w-none sm:max-w-[95vw] 2xl:max-w-7xl bg-white rounded-none sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col" onclick="event.stopPropagation()">
     <div class="px-6 py-4 border-b border-indigo-100 flex items-center justify-between bg-gradient-to-r from-indigo-50/90 via-sky-50/60 to-indigo-50/90 shrink-0">
       <div class="flex items-center gap-3 min-w-0">
         <div class="w-10 h-10 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center shadow-2xs shrink-0">
@@ -3667,6 +3700,7 @@ if ($step === 2) {
 
     <form action="manage_invoice.php?tab=retro" method="POST" class="flex-1 min-h-0 flex flex-col">
       <input type="hidden" name="requestId" id="inspectRetroReqId" value="">
+      <input type="hidden" name="selectedInvoiceId" id="inspectRetroInvoiceId" value="">
 
       <div class="flex-1 overflow-y-auto p-5 sm:p-6 bg-slate-50/50">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">

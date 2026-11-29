@@ -88,9 +88,11 @@ if (isset($_POST['change_password'])) {
         </div>
         <div class="flex items-center space-x-2 sm:space-x-3">
           <?php include 'includes/theme_toggle.php'; ?>
-          <a href="<?php echo ($userRole === 'Tenant') ? 'tenant_dashboard.php' : 'profile.php'; ?>" class="text-xs sm:text-sm font-semibold text-slate-700 hover:text-blue-600 flex items-center gap-1.5 transition bg-slate-100 hover:bg-slate-200 px-3.5 py-2 rounded-xl">
+          <?php if ($userRole !== 'Tenant'): ?>
+          <a href="profile.php" class="text-xs sm:text-sm font-semibold text-slate-700 hover:text-blue-600 flex items-center gap-1.5 transition bg-slate-100 hover:bg-slate-200 px-3.5 py-2 rounded-xl">
              <i data-lucide="arrow-left" class="w-4 h-4"></i> <span class="hidden sm:inline">กลับหน้าหลัก</span>
           </a>
+          <?php endif; ?>
 
           <?php if ($userRole === 'Tenant'): ?>
             <div class="w-px h-6 bg-slate-200"></div>
@@ -107,11 +109,19 @@ if (isset($_POST['change_password'])) {
           <?php endif; ?>
           <div class="w-px h-6 bg-slate-200"></div>
 
-          <!-- ปุ่มออกจากระบบ -->
-          <a href="logout.php" onclick="return confirm('ยืนยันออกจากระบบ?');" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 hover:text-rose-700 border border-rose-200 text-xs font-bold transition shadow-2xs cursor-pointer shrink-0" title="ออกจากระบบ">
-            <i data-lucide="log-out" class="w-4 h-4"></i>
-            <span class="hidden sm:inline">ออกจากระบบ</span>
-          </a>
+          <?php if ($userRole === 'Tenant'): ?>
+            <!-- ปุ่มกลับแดชบอร์ด (แทนที่ปุ่มออกจากระบบ) -->
+            <a href="tenant_dashboard.php" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-xl bg-white hover:bg-stone-50 text-slate-700 hover:text-slate-900 border border-stone-200 text-xs font-bold transition shadow-2xs cursor-pointer shrink-0 active:scale-95" title="กลับแดชบอร์ด">
+              <i data-lucide="arrow-left" class="w-4 h-4 text-slate-500"></i>
+              <span>กลับแดชบอร์ด</span>
+            </a>
+          <?php else: ?>
+            <!-- ปุ่มออกจากระบบ -->
+            <a href="logout.php" onclick="return confirm('ยืนยันออกจากระบบ?');" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 hover:text-rose-700 border border-rose-200 text-xs font-bold transition shadow-2xs cursor-pointer shrink-0" title="ออกจากระบบ">
+              <i data-lucide="log-out" class="w-4 h-4"></i>
+              <span class="hidden sm:inline">ออกจากระบบ</span>
+            </a>
+          <?php endif; ?>
 
         </div>
       </div>

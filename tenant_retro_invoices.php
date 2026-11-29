@@ -441,6 +441,12 @@ if (!empty($matchedInvIds)) {
                             <div class="text-[10px] text-rose-600 font-bold"><?php echo !empty($myRoomNumber) ? "ห้อง " . htmlspecialchars($myRoomNumber) : 'ลูกบ้าน'; ?></div>
                         </div>
                     </a>
+
+                    <!-- ปุ่มกลับแดชบอร์ด -->
+                    <a href="tenant_dashboard.php" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-xl bg-white hover:bg-stone-50 text-slate-700 hover:text-slate-900 border border-stone-200 text-xs font-bold transition shadow-2xs cursor-pointer shrink-0 active:scale-95" title="กลับแดชบอร์ด">
+                        <i data-lucide="arrow-left" class="w-4 h-4 text-slate-500"></i>
+                        <span>กลับแดชบอร์ด</span>
+                    </a>
                 </div>
             </div>
         </div>
