@@ -4620,13 +4620,17 @@ try {
             document.getElementById('dash_rdm_inv_code').textContent = '#INV-' + String(req.matchedInvoiceId).padStart(4, '0');
             const stBadge = document.getElementById('dash_rdm_inv_status_badge');
             if (req.matchedInvoiceStatus === 'Paid') {
-                stBadge.className = 'px-2 py-0.5 text-[10px] font-bold rounded-md bg-emerald-100 text-emerald-700';
+                stBadge.className = 'px-2.5 py-1 text-xs font-bold rounded-lg bg-emerald-100 text-emerald-700';
                 stBadge.textContent = 'ชำระแล้ว (มีใบเสร็จ)';
                 printBtn.classList.remove('hidden');
                 printBtn.href = 'print_receipt.php?id=' + req.matchedInvoiceId;
+            } else if (status === 'Approved') {
+                stBadge.className = 'px-2.5 py-1 text-xs font-bold rounded-lg bg-emerald-100 text-emerald-700';
+                stBadge.textContent = 'อนุมัติส่งบิลแล้ว';
+                printBtn.classList.add('hidden');
             } else {
-                stBadge.className = 'px-2 py-0.5 text-[10px] font-bold rounded-md bg-amber-100 text-amber-700';
-                stBadge.textContent = 'รอชำระ';
+                stBadge.className = 'px-2.5 py-1 text-xs font-bold rounded-lg bg-amber-100 text-amber-700';
+                stBadge.textContent = 'รอตรวจสอบคำขอ';
                 printBtn.classList.add('hidden');
             }
             document.getElementById('dash_rdm_inv_amount').textContent = '฿' + Number(req.matchedTotalAmount || 0).toLocaleString('th-TH', {minimumFractionDigits: 2});

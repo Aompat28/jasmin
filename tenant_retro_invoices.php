@@ -586,12 +586,12 @@ if (!empty($matchedInvIds)) {
                     </div>
 
                     <!-- กล่องข้อมูลแนะนำ -->
-                    <div class="p-4 bg-blue-50/70 border border-blue-200/80 rounded-2xl flex items-start gap-3 text-xs text-blue-900">
-                        <i data-lucide="info" class="w-5 h-5 text-blue-600 shrink-0 mt-0.5"></i>
+                    <div class="p-4 sm:p-5 bg-blue-50/80 border border-blue-200 rounded-2xl flex items-start gap-3.5 text-sm sm:text-base text-blue-950">
+                        <i data-lucide="info" class="w-6 h-6 text-blue-600 shrink-0 mt-0.5"></i>
                         <div class="space-y-1">
-                            <strong class="font-bold">ข้อมูลประกอบการยื่นคำขอ</strong>
-                            <p class="text-blue-800 leading-relaxed">
-                                ลูกบ้านไม่ต้องแนบสลิปการโอนเงินใหม่ เจ้าหน้าที่จะตรวจสอบข้อมูลประวัติการชำระเงินของห้องคุณในระบบให้โดยอัตโนมัติ และจะทำการอนุมัติพร้อมเปิดให้ดาวน์โหลดหรือพิมพ์ใบเสร็จในแท็บ "ประวัติคำขอ" ได้ทันทีครับ
+                            <strong class="font-bold text-slate-900 text-sm sm:text-base">ข้อมูลประกอบการยื่นคำขอ</strong>
+                            <p class="text-blue-900 leading-relaxed font-medium">
+                                ลูกบ้านไม่ต้องแนบสลิปการโอนเงินหรือชำระเงินใหม่ เป็นเพียงการยื่นขอบิล/ใบเสร็จรอบเดือนเดิมย้อนหลัง เจ้าหน้าที่จะทำการตรวจสอบข้อมูลในระบบและอนุมัติพร้อมเปิดให้ดาวน์โหลดหรือพิมพ์เอกสารในแท็บ "ประวัติคำขอ" ได้ทันทีครับ
                             </p>
                         </div>
                     </div>
@@ -818,7 +818,7 @@ if (!empty($matchedInvIds)) {
                             <div class="flex items-start gap-2.5">
                                 <i data-lucide="clock" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
                                 <p class="leading-relaxed font-medium">
-                                    เจ้าหน้าที่นิติบุคคลกำลังตรวจสอบข้อมูลของรอบเดือนนี้ เมื่ออนุมัติแล้ว คุณสามารถเปิดดูบิลและพิมพ์ใบเสร็จรับเงินได้จากหน้านี้ทันทีครับ
+                                    เจ้าหน้าที่นิติบุคคลกำลังตรวจสอบคำขอบิลย้อนหลังรอบเดือนนี้ เมื่ออนุมัติแล้ว คุณสามารถเปิดดูบิลและพิมพ์ใบเสร็จรับเงินได้จากหน้านี้ทันที โดยไม่จำเป็นต้องชำระเงินใหม่หรือแนบสลิปครับ
                                 </p>
                             </div>
                             <!-- ฟอร์มยกเลิกคำขอ -->
@@ -1098,9 +1098,9 @@ if (!empty($matchedInvIds)) {
                 printBtn.href = 'print_receipt.php?id=' + invId;
             } else if (inv.status === 'Pending Approval') {
                 badge.className = 'px-3 py-1 rounded-xl text-xs font-bold shadow-2xs bg-amber-100 text-amber-800 border border-amber-300';
-                badge.textContent = 'รอเจ้าหน้าที่ตรวจสอบสลิป';
+                badge.textContent = 'รอเจ้าหน้าที่ตรวจสอบ';
                 payStatus.className = 'font-bold text-amber-600';
-                payStatus.textContent = 'รอตรวจสอบสลิป';
+                payStatus.textContent = 'รอตรวจสอบ';
                 printBtn.classList.add('hidden');
             } else {
                 badge.className = 'px-3 py-1 rounded-xl text-xs font-bold shadow-2xs bg-rose-100 text-rose-800 border border-rose-300';
@@ -1195,11 +1195,11 @@ if (!empty($matchedInvIds)) {
             if (req.adminRemark && req.adminRemark.trim() !== '') {
                 remarkBox.classList.remove('hidden');
                 if (status === 'Approved') {
-                    remarkBox.className = 'p-4 sm:p-5 rounded-2xl border text-sm sm:text-base space-y-1.5 bg-emerald-50 border-emerald-200 text-emerald-800';
+                    remarkBox.className = 'p-4 rounded-2xl border text-xs space-y-1 bg-emerald-50 border-emerald-200 text-emerald-800';
                 } else if (req.adminRemark === 'ผู้เช่ายกเลิกคำขอด้วยตนเอง') {
-                    remarkBox.className = 'p-4 sm:p-5 rounded-2xl border text-sm sm:text-base space-y-1.5 bg-slate-50 border-slate-200 text-slate-700';
+                    remarkBox.className = 'p-4 rounded-2xl border text-xs space-y-1 bg-slate-50 border-slate-200 text-slate-700';
                 } else {
-                    remarkBox.className = 'p-4 sm:p-5 rounded-2xl border text-sm sm:text-base space-y-1.5 bg-rose-50 border-rose-200 text-rose-800';
+                    remarkBox.className = 'p-4 rounded-2xl border text-xs space-y-1 bg-rose-50 border-rose-200 text-rose-800';
                 }
                 remarkText.textContent = req.adminRemark;
             } else {
@@ -1218,22 +1218,24 @@ if (!empty($matchedInvIds)) {
                         const otherFee = Number(inv.otherFee || 0);
                         const otherNote = inv.otherFeeRemark || (otherFee > 0 ? (Math.abs(otherFee - 20) < 0.01 ? 'ค่าขยะ (20.00 บาท)' : 'ค่าบริการอื่นๆ ตามสัญญา') : '-');
 
-                        let invBadge = `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-rose-100 text-rose-800 border border-rose-200"><i data-lucide="hourglass" class="w-3.5 h-3.5"></i> ยังไม่ชำระเงิน</span>`;
+                        let invBadge = `<span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-amber-100 text-amber-800 border border-amber-200"><i data-lucide="clock" class="w-4 h-4"></i> รอเจ้าหน้าที่ตรวจสอบคำขอ</span>`;
                         if (isPaid) {
-                            invBadge = `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-emerald-100 text-emerald-800 border border-emerald-200"><i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> ชำระเงินแล้ว</span>`;
+                            invBadge = `<span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-emerald-100 text-emerald-800 border border-emerald-200"><i data-lucide="check-circle-2" class="w-4 h-4"></i> ชำระเงินแล้ว (มีใบเสร็จ)</span>`;
+                        } else if (status === 'Approved') {
+                            invBadge = `<span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-emerald-100 text-emerald-800 border border-emerald-200"><i data-lucide="check-circle-2" class="w-4 h-4"></i> อนุมัติส่งบิลแล้ว</span>`;
                         }
 
                         invContainer.innerHTML = `
                             <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                                 <div class="px-5 py-4 border-b border-slate-100 bg-slate-50/90 flex items-center justify-between gap-3 flex-wrap">
                                     <div class="flex items-center gap-3 flex-wrap">
-                                        <span class="font-mono font-black text-base sm:text-lg text-slate-900">${invCode}</span>
+                                        <span class="font-mono font-black text-lg sm:text-xl text-slate-900">${invCode}</span>
                                         ${invBadge}
-                                        <span class="text-sm sm:text-base text-slate-600 font-medium">รอบเดือน <b class="text-slate-900">${escHtml(inv.billingMonth || req.requestedMonth)}</b></span>
+                                        <span class="text-sm sm:text-base text-slate-700 font-bold">รอบเดือน <b class="text-slate-950 font-black">${escHtml(inv.billingMonth || req.requestedMonth)}</b></span>
                                     </div>
                                     <div class="flex items-center gap-3">
                                         ${inv.createdAt && inv.createdAt !== '-' ? `<span class="text-xs sm:text-sm text-slate-500 font-mono">ออกบิล: ${escHtml(inv.createdAt)}</span>` : ''}
-                                        ${isPaid ? `<a href="print_receipt.php?id=${inv.invoiceId}" target="_blank" class="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-bold transition shadow-xs cursor-pointer"><i data-lucide="printer" class="w-4 h-4"></i> พิมพ์ใบเสร็จ (PDF)</a>` : ''}
+                                        ${isPaid ? `<a href="print_receipt.php?id=${inv.invoiceId}" target="_blank" class="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-bold transition shadow-xs cursor-pointer"><i data-lucide="printer" class="w-4 h-4"></i> พิมพ์ใบเสร็จ (PDF)</a>` : (status === 'Approved' ? `<a href="print_invoice.php?id=${inv.invoiceId}" target="_blank" class="inline-flex items-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-sm font-bold transition shadow-xs cursor-pointer"><i data-lucide="printer" class="w-4 h-4"></i> พิมพ์บิล (PDF)</a>` : '')}
                                     </div>
                                 </div>
 
@@ -1293,15 +1295,24 @@ if (!empty($matchedInvIds)) {
                         `;
                     } else {
                         const isPaid = req.matchedInvoiceStatus === 'Paid';
+                        let stTxt = 'รอเจ้าหน้าที่ตรวจสอบคำขอ';
+                        let stCls = 'bg-amber-100 text-amber-800';
+                        if (isPaid) {
+                            stTxt = 'ชำระแล้ว (มีใบเสร็จ)';
+                            stCls = 'bg-emerald-100 text-emerald-800';
+                        } else if (status === 'Approved') {
+                            stTxt = 'อนุมัติส่งบิลแล้ว';
+                            stCls = 'bg-emerald-100 text-emerald-800';
+                        }
                         invContainer.innerHTML = `
-                            <div class="bg-white p-5 rounded-2xl border border-slate-200 space-y-2">
+                            <div class="bg-white p-5 rounded-2xl border border-slate-200 space-y-3">
                                 <div class="flex items-center justify-between gap-2">
-                                    <span class="font-mono font-bold text-sm text-slate-800">${invCode}</span>
-                                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${isPaid ? 'ชำระแล้ว' : 'รอชำระ'}</span>
+                                    <span class="font-mono font-bold text-base text-slate-900">${invCode}</span>
+                                    <span class="px-3 py-1 rounded-full text-xs font-bold ${stCls}">${stTxt}</span>
                                 </div>
-                                <div class="flex items-center justify-between text-slate-600 pt-2 border-t border-slate-100">
-                                    <span>ยอดชำระ: <b class="font-mono text-slate-900">฿${Number(req.matchedTotalAmount || 0).toLocaleString('th-TH', {minimumFractionDigits: 2})}</b></span>
-                                    ${isPaid ? `<a href="print_receipt.php?id=${req.matchedInvoiceId}" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition"><i data-lucide="printer" class="w-3.5 h-3.5"></i> พิมพ์ใบเสร็จ (PDF)</a>` : ''}
+                                <div class="flex items-center justify-between text-slate-700 pt-2 border-t border-slate-100 text-sm">
+                                    <span>ยอดรวมตามบิล: <b class="font-mono text-slate-900 text-base">฿${Number(req.matchedTotalAmount || 0).toLocaleString('th-TH', {minimumFractionDigits: 2})}</b></span>
+                                    ${isPaid ? `<a href="print_receipt.php?id=${req.matchedInvoiceId}" target="_blank" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition"><i data-lucide="printer" class="w-3.5 h-3.5"></i> พิมพ์ใบเสร็จ (PDF)</a>` : (status === 'Approved' ? `<a href="print_invoice.php?id=${req.matchedInvoiceId}" target="_blank" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-bold transition"><i data-lucide="printer" class="w-3.5 h-3.5"></i> พิมพ์บิล (PDF)</a>` : '')}
                                 </div>
                             </div>
                         `;
