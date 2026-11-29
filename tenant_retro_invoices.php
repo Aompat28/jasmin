@@ -1139,11 +1139,13 @@ if (!empty($matchedInvIds)) {
 
             const slipBox = document.getElementById('dash_inv_detail_slip_box');
             const slipImg = document.getElementById('dash_inv_detail_slip_img');
-            if (inv.slipImage && inv.slipImage.trim() !== '') {
-                slipBox.classList.remove('hidden');
-                slipImg.src = inv.slipImage;
-            } else {
-                slipBox.classList.add('hidden');
+            if (slipBox && slipImg) {
+                if (inv.slipImage && inv.slipImage.trim() !== '') {
+                    slipBox.classList.remove('hidden');
+                    slipImg.src = inv.slipImage;
+                } else {
+                    slipBox.classList.add('hidden');
+                }
             }
 
             document.getElementById('tenantInvoiceDetailModal').classList.remove('hidden');
@@ -1193,11 +1195,11 @@ if (!empty($matchedInvIds)) {
             if (req.adminRemark && req.adminRemark.trim() !== '') {
                 remarkBox.classList.remove('hidden');
                 if (status === 'Approved') {
-                    remarkBox.className = 'p-4 rounded-2xl border text-xs space-y-1 bg-emerald-50 border-emerald-200 text-emerald-800';
+                    remarkBox.className = 'p-4 sm:p-5 rounded-2xl border text-sm sm:text-base space-y-1.5 bg-emerald-50 border-emerald-200 text-emerald-800';
                 } else if (req.adminRemark === 'ผู้เช่ายกเลิกคำขอด้วยตนเอง') {
-                    remarkBox.className = 'p-4 rounded-2xl border text-xs space-y-1 bg-slate-50 border-slate-200 text-slate-700';
+                    remarkBox.className = 'p-4 sm:p-5 rounded-2xl border text-sm sm:text-base space-y-1.5 bg-slate-50 border-slate-200 text-slate-700';
                 } else {
-                    remarkBox.className = 'p-4 rounded-2xl border text-xs space-y-1 bg-rose-50 border-rose-200 text-rose-800';
+                    remarkBox.className = 'p-4 sm:p-5 rounded-2xl border text-sm sm:text-base space-y-1.5 bg-rose-50 border-rose-200 text-rose-800';
                 }
                 remarkText.textContent = req.adminRemark;
             } else {
