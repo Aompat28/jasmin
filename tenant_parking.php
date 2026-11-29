@@ -490,14 +490,10 @@ $activeTab = isset($_GET['tab']) && $_GET['tab'] === 'history' ? 'history' : 're
               </span>
 
               <!-- ปุ่มยกเลิกคำขอ -->
-              <form action="tenant_parking.php" method="POST" onsubmit="return confirmCancelRequest(event)" onclick="event.stopPropagation();">
-                <input type="hidden" name="request_id" value="<?php echo $pendingRequest['id']; ?>">
-                <input type="hidden" name="cancel_request" value="1">
-                <button type="submit" name="cancel_request"
-                  class="px-3.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs transition border border-rose-200 flex items-center gap-1.5 cursor-pointer" title="ยกเลิกคำขอนี้">
-                  <i data-lucide="x" class="w-3.5 h-3.5"></i> ขอยกเลิกคำขอ
-                </button>
-              </form>
+              <button type="button" onclick="event.stopPropagation(); cancelParkingRequest(<?php echo (int)$pendingRequest['id']; ?>);"
+                class="px-3.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs transition border border-rose-200 flex items-center gap-1.5 cursor-pointer shadow-2xs" title="ยกเลิกคำขอนี้">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i> ขอยกเลิกคำขอ
+              </button>
             </div>
 
           </div>
@@ -529,7 +525,7 @@ $activeTab = isset($_GET['tab']) && $_GET['tab'] === 'history' ? 'history' : 're
               </div>
             </div>
 
-            <form action="tenant_parking.php" method="POST" enctype="multipart/form-data" class="p-6 sm:p-8 space-y-5" onsubmit="return validateParkingForm(event)">
+            <form action="tenant_parking.php" method="POST" enctype="multipart/form-data" id="parkingForm" novalidate class="p-6 sm:p-8 space-y-5" onsubmit="return validateParkingForm(event)">
               
               <!-- ป้ายทะเบียนรถคันปัจจุบัน (Current Plate) -->
               <div>
@@ -641,11 +637,17 @@ $activeTab = isset($_GET['tab']) && $_GET['tab'] === 'history' ? 'history' : 're
                 </div>
               </div>
 
-              <!-- Submit Button -->
-              <button type="submit" name="submit_parking_request"
-                class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-cyan-600 via-teal-600 to-emerald-600 hover:from-cyan-700 hover:via-teal-700 hover:to-emerald-700 text-white font-bold text-sm shadow-md shadow-cyan-600/20 hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer mt-4">
-                <i data-lucide="send" class="w-4 h-4"></i> ส่งคำขอเพิ่มรถให้นิติบุคคลตรวจสอบ
-              </button>
+              <!-- Action Buttons -->
+              <div class="flex flex-col sm:flex-row items-center gap-3 pt-3">
+                <button type="button" onclick="resetParkingForm()"
+                  class="w-full sm:w-auto px-5 py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer shadow-2xs">
+                  <i data-lucide="rotate-ccw" class="w-4 h-4"></i> ล้างข้อมูล / ยกเลิก
+                </button>
+                <button type="submit" name="submit_parking_request"
+                  class="w-full flex-1 py-3.5 px-4 rounded-2xl bg-gradient-to-r from-cyan-600 via-teal-600 to-emerald-600 hover:from-cyan-700 hover:via-teal-700 hover:to-emerald-700 text-white font-bold text-sm shadow-md shadow-cyan-600/20 hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer">
+                  <i data-lucide="send" class="w-4 h-4"></i> ส่งคำขอเพิ่มรถให้นิติบุคคลตรวจสอบ
+                </button>
+              </div>
             </form>
           </div>
         </div>
@@ -999,13 +1001,9 @@ $activeTab = isset($_GET['tab']) && $_GET['tab'] === 'history' ? 'history' : 're
     <!-- Modal Footer (Sticky Bottom Action Bar) -->
     <div class="p-4 sm:p-5 bg-white border-t border-slate-200 shrink-0 flex items-center justify-between shadow-lg">
       <div id="modalPendingCancelArea">
-        <form id="modalCancelForm" action="tenant_parking.php" method="POST" onsubmit="return confirmCancelRequest(event)">
-          <input type="hidden" name="request_id" id="modalCancelRequestId" value="">
-          <input type="hidden" name="cancel_request" value="1">
-          <button type="submit" name="cancel_request" class="px-4 py-2.5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs sm:text-sm border border-rose-200 flex items-center gap-2 transition cursor-pointer">
-            <i data-lucide="x" class="w-4 h-4"></i> ขอยกเลิกคำขอนี้
-          </button>
-        </form>
+        <button type="button" onclick="cancelCurrentModalRequest()" class="px-4 py-2.5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs sm:text-sm border border-rose-200 flex items-center gap-2 transition cursor-pointer shadow-2xs">
+          <i data-lucide="x" class="w-4 h-4"></i> ขอยกเลิกคำขอนี้
+        </button>
       </div>
       <button type="button" onclick="closeDetailModal()" class="px-6 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm transition cursor-pointer ml-auto">
         ปิดหน้าต่าง
@@ -1130,7 +1128,7 @@ $activeTab = isset($_GET['tab']) && $_GET['tab'] === 'history' ? 'history' : 're
       const statusBadge = document.getElementById('modalStatusBadge');
       const actionDateEl = document.getElementById('modalActionDate');
       const cancelFormArea = document.getElementById('modalPendingCancelArea');
-      const cancelInputId = document.getElementById('modalCancelRequestId');
+      currentModalRequestId = data.id;
 
       if (data.status === 'Pending') {
         statusBadge.className = 'px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-bold shadow-xs';
@@ -1158,7 +1156,6 @@ $activeTab = isset($_GET['tab']) && $_GET['tab'] === 'history' ? 'history' : 're
         actionDateEl.textContent = 'อยู่ระหว่างรอการอนุมัติ';
 
         cancelFormArea.classList.remove('hidden');
-        cancelInputId.value = data.id;
 
       } else if (data.status === 'Approved') {
         statusBadge.className = 'px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300 text-[11px] font-bold shadow-xs';
@@ -1256,64 +1253,163 @@ $activeTab = isset($_GET['tab']) && $_GET['tab'] === 'history' ? 'history' : 're
       document.body.style.overflow = '';
     }
 
-    // Confirmation for cancel request
-    function confirmCancelRequest(e) {
-      e.preventDefault();
-      const form = e.target;
+    // Active request id for modal
+    let currentModalRequestId = null;
+
+    function cancelCurrentModalRequest() {
+      if (currentModalRequestId) {
+        cancelParkingRequest(currentModalRequestId);
+      }
+    }
+
+    // Direct, robust cancellation for parking request
+    function cancelParkingRequest(requestId) {
+      if (!requestId) return;
       Swal.fire({
         title: 'ยืนยันการยกเลิกคำขอ?',
-        text: "คุณต้องการยกเลิกคำขอเพิ่มรถและสิทธิ์ที่จอดรถนี้ใช่หรือไม่",
+        text: 'คุณต้องการยกเลิกคำขอเพิ่มรถและสิทธิ์ที่จอดรถนี้ใช่หรือไม่',
         icon: 'warning',
         showCancelButton: true,
         confirmButtonColor: '#e11d48',
         cancelButtonColor: '#64748b',
-        confirmButtonText: 'ใช่, ยกเลิกคำขอ',
+        confirmButtonText: 'ใช่, ขอยกเลิกคำขอ',
         cancelButtonText: 'ไม่ยกเลิก',
         customClass: { popup: 'rounded-3xl font-sans' }
       }).then((result) => {
         if (result.isConfirmed) {
+          const form = document.createElement('form');
+          form.method = 'POST';
+          form.action = 'tenant_parking.php';
+
+          const idInput = document.createElement('input');
+          idInput.type = 'hidden';
+          idInput.name = 'request_id';
+          idInput.value = requestId;
+          form.appendChild(idInput);
+
+          const cancelInput = document.createElement('input');
+          cancelInput.type = 'hidden';
+          cancelInput.name = 'cancel_request';
+          cancelInput.value = '1';
+          form.appendChild(cancelInput);
+
+          document.body.appendChild(form);
           form.submit();
         }
       });
-      return false;
     }
 
+    // Comprehensive and clear form validation with helpful warnings
     function validateParkingForm(e) {
-      const cur = document.getElementById('currentPlate').value.trim();
-      const add = document.getElementById('additionalPlate').value.trim();
-      const prov = document.getElementById('province').value.trim();
-      if (!cur || !add || !prov) {
-        Swal.fire({
-          icon: 'error',
-          title: 'กรุณากรอกข้อมูลให้ครบ',
-          text: 'กรุณากรอกทั้งป้ายทะเบียนคันปัจจุบัน ป้ายทะเบียนคันที่ขอเพิ่ม และจังหวัด',
-          confirmButtonColor: '#0891b2',
-          customClass: { popup: 'rounded-3xl font-sans' }
-        });
-        return false;
-      }
-      // ตรวจสอบว่าแนบรูปถ่ายรถแล้ว
+      const curInput = document.getElementById('currentPlate');
+      const addInput = document.getElementById('additionalPlate');
+      const provInput = document.getElementById('province');
       const vehicleImageInput = document.getElementById('vehicle_image');
-      if (!vehicleImageInput || !vehicleImageInput.files || vehicleImageInput.files.length === 0) {
-        const dropzone = vehicleImageInput ? vehicleImageInput.closest('.relative.border-2') || vehicleImageInput.parentElement : null;
-        if (dropzone) {
-          dropzone.classList.add('border-rose-400', 'bg-rose-50/30');
-          dropzone.classList.remove('border-slate-200', 'bg-slate-50/50');
-          setTimeout(() => {
-            dropzone.classList.remove('border-rose-400', 'bg-rose-50/30');
-            dropzone.classList.add('border-slate-200', 'bg-slate-50/50');
-          }, 3000);
+      const dropzone = vehicleImageInput ? vehicleImageInput.closest('.relative.border-2') || vehicleImageInput.parentElement : null;
+
+      // Reset previous error styles
+      [curInput, addInput, provInput].forEach(inp => {
+        if (inp) {
+          inp.classList.remove('border-rose-500', 'ring-2', 'ring-rose-200', 'bg-rose-50/20');
+        }
+      });
+      if (dropzone) {
+        dropzone.classList.remove('border-rose-500', 'bg-rose-50/30', 'ring-2', 'ring-rose-200');
+        dropzone.classList.add('border-slate-200', 'bg-slate-50/50');
+      }
+
+      const cur = curInput ? curInput.value.trim() : '';
+      const add = addInput ? addInput.value.trim() : '';
+      const prov = provInput ? provInput.value.trim() : '';
+
+      // 1. ตรวจสอบป้ายทะเบียนรถคันปัจจุบัน
+      if (!cur) {
+        if (curInput) {
+          curInput.classList.add('border-rose-500', 'ring-2', 'ring-rose-200', 'bg-rose-50/20');
+          curInput.focus();
         }
         Swal.fire({
           icon: 'warning',
-          title: 'กรุณาแนบรูปถ่ายรถ',
-          text: 'จำเป็นต้องแนบรูปถ่ายรถยนต์หรือสำเนาบัตรทะเบียนก่อนส่งคำขอ',
-          confirmButtonColor: '#e11d48',
+          title: 'ลืมระบุทะเบียนรถคันปัจจุบัน',
+          text: 'กรุณากรอกป้ายทะเบียนรถคันหลักที่คุณใช้สิทธิ์จอดเดิมในปัจจุบัน',
+          confirmButtonColor: '#0891b2',
+          confirmButtonText: 'ตกลง',
           customClass: { popup: 'rounded-3xl font-sans' }
         });
         return false;
       }
+
+      // 2. ตรวจสอบป้ายทะเบียนรถคันที่ขอเพิ่ม
+      if (!add) {
+        if (addInput) {
+          addInput.classList.add('border-rose-500', 'ring-2', 'ring-rose-200', 'bg-rose-50/20');
+          addInput.focus();
+        }
+        Swal.fire({
+          icon: 'warning',
+          title: 'ลืมระบุทะเบียนรถคันที่ขอเพิ่ม',
+          text: 'กรุณากรอกเลขป้ายทะเบียนรถคันใหม่ที่ต้องการขอเพิ่มสิทธิ์เข้าจอด',
+          confirmButtonColor: '#0891b2',
+          confirmButtonText: 'ตกลง',
+          customClass: { popup: 'rounded-3xl font-sans' }
+        });
+        return false;
+      }
+
+      // 3. ตรวจสอบจังหวัด
+      if (!prov) {
+        if (provInput) {
+          provInput.classList.add('border-rose-500', 'ring-2', 'ring-rose-200', 'bg-rose-50/20');
+          provInput.focus();
+        }
+        Swal.fire({
+          icon: 'warning',
+          title: 'ลืมระบุจังหวัดของป้ายทะเบียน',
+          text: 'กรุณากรอกจังหวัดตามป้ายทะเบียนรถ เช่น กรุงเทพฯ, เชียงใหม่',
+          confirmButtonColor: '#0891b2',
+          confirmButtonText: 'ตกลง',
+          customClass: { popup: 'rounded-3xl font-sans' }
+        });
+        return false;
+      }
+
+      // 4. ตรวจสอบว่าแนบรูปถ่ายรถแล้ว
+      if (!vehicleImageInput || !vehicleImageInput.files || vehicleImageInput.files.length === 0) {
+        if (dropzone) {
+          dropzone.classList.remove('border-slate-200', 'bg-slate-50/50');
+          dropzone.classList.add('border-rose-500', 'bg-rose-50/30', 'ring-2', 'ring-rose-200');
+          dropzone.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        Swal.fire({
+          icon: 'warning',
+          title: 'ลืมแนบรูปถ่ายรถยนต์',
+          text: 'คุณยังไม่ได้แนบรูปถ่ายรถยนต์หรือสำเนาบัตรทะเบียน กรุณาคลิกเพื่อเลือกไฟล์รูปภาพก่อนส่งคำขอครับ',
+          confirmButtonColor: '#e11d48',
+          confirmButtonText: 'ไปแนบรูปภาพ',
+          customClass: { popup: 'rounded-3xl font-sans' }
+        });
+        return false;
+      }
+
       return true;
+    }
+
+    function resetParkingForm() {
+      const form = document.getElementById('parkingForm');
+      if (form) form.reset();
+      const container = document.getElementById('imagePreviewContainer');
+      const img = document.getElementById('imagePreview');
+      const placeholder = document.getElementById('uploadPlaceholder');
+      if (img) img.src = '#';
+      if (container) container.classList.add('hidden');
+      if (placeholder) placeholder.classList.remove('hidden');
+      const vehicleImageInput = document.getElementById('vehicle_image');
+      if (vehicleImageInput) vehicleImageInput.value = '';
+      const dropzone = vehicleImageInput ? vehicleImageInput.closest('.relative.border-2') || vehicleImageInput.parentElement : null;
+      if (dropzone) {
+        dropzone.classList.remove('border-rose-500', 'bg-rose-50/30', 'ring-2', 'ring-rose-200');
+        dropzone.classList.add('border-slate-200', 'bg-slate-50/50');
+      }
     }
 
     // Real-time status polling for parking requests
