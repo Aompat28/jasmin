@@ -773,7 +773,7 @@ try {
             END,
             COALESCE(sr.completedAt, sr.assignedAt, sr.requestDate) DESC,
             sr.requestId DESC
-        LIMIT 25
+        LIMIT 50
     ");
     if ($stmtReqAlerts) {
         foreach($stmtReqAlerts->fetchAll(PDO::FETCH_ASSOC) as $req) {
@@ -2999,9 +2999,19 @@ if ($currentHour >= 5 && $currentHour < 12) {
 
   <script>
 
-    // Initialize Lucide Icons
+    // Safe Lucide Icons initialisation helper
+    function safeCreateIcons() {
+      try {
+        if (typeof lucide !== 'undefined' && lucide && typeof lucide.createIcons === 'function') {
+          lucide.createIcons();
+        }
+      } catch (e) {
+        console.warn('Lucide icon render error:', e);
+      }
+    }
 
-    lucide.createIcons();
+    // Initialize Lucide Icons
+    safeCreateIcons();
 
 
 
@@ -3374,9 +3384,7 @@ if ($currentHour >= 5 && $currentHour < 12) {
       if (modal) {
 
         modal.classList.remove('hidden');
-
-        lucide.createIcons();
-
+        safeCreateIcons();
       }
 
     }
@@ -3419,9 +3427,7 @@ if ($currentHour >= 5 && $currentHour < 12) {
       selectEditAnnouncementType(type);
 
       modal.classList.remove('hidden');
-
-      lucide.createIcons();
-
+      safeCreateIcons();
     }
 
 
@@ -3569,9 +3575,7 @@ if ($currentHour >= 5 && $currentHour < 12) {
         modal.style.display = 'flex';
         document.body.style.overflow = 'hidden';
 
-        if (window.lucide) {
-            lucide.createIcons();
-        }
+        safeCreateIcons();
     }
 
     function closeGeneralAlertDetailModal() {
@@ -3588,7 +3592,8 @@ if ($currentHour >= 5 && $currentHour < 12) {
         if (!modal) return;
         const data = window.requestsData ? (window.requestsData[reqId] || window.requestsData[String(reqId)]) : null;
         if (!data) {
-            console.warn("No data for request ID:", reqId);
+            console.warn("No local data for request ID:", reqId, "- redirecting to admin_requests.php");
+            window.location.href = 'admin_requests.php?req_id=' + reqId;
             return;
         }
 
@@ -3822,9 +3827,8 @@ if ($currentHour >= 5 && $currentHour < 12) {
 
             modal.classList.remove('hidden');
             modal.style.display = 'flex';
-            if (window.lucide) {
-                lucide.createIcons();
-            }
+            document.body.style.overflow = 'hidden';
+            safeCreateIcons();
         } catch(err) {
             console.error("Error opening request detail modal:", err);
         }
@@ -3835,6 +3839,7 @@ if ($currentHour >= 5 && $currentHour < 12) {
         if (modal) {
             modal.classList.add('hidden');
             modal.style.display = 'none';
+            document.body.style.overflow = '';
         }
     }
 
@@ -3861,9 +3866,8 @@ if ($currentHour >= 5 && $currentHour < 12) {
         if (title) title.textContent = titleText || 'ดูรูปภาพ';
         modal.classList.remove('hidden');
         modal.style.display = 'flex';
-        if (window.lucide && typeof lucide.createIcons === 'function') {
-            lucide.createIcons();
-        }
+        document.body.style.overflow = 'hidden';
+        safeCreateIcons();
     }
 
     function closeImageModal() {
@@ -3871,6 +3875,7 @@ if ($currentHour >= 5 && $currentHour < 12) {
         if (modal) {
             modal.classList.add('hidden');
             modal.style.display = 'none';
+            document.body.style.overflow = '';
             const preview = document.getElementById('previewImage');
             if (preview) {
                 preview.onerror = null;
