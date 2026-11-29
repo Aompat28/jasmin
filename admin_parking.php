@@ -48,7 +48,7 @@ if (isset($_POST['approve_parking'])) {
 // แอดมินมีสิทธิ์ที่จะยกเลิกคำขอได้ ทั้งรายการที่รออนุมัติ หรือรายการที่อนุมัติไปแล้ว
 if (isset($_POST['cancel_parking'])) {
     $reqId = intval($_POST['request_id']);
-    $cancelReason = !empty($_POST['cancel_reason']) ? trim($_POST['cancel_reason']) : 'ที่จอดรถเต็ม หรือไม่ผ่านเกณฑ์การจัดสรร';
+    $cancelReason = !empty($_POST['cancel_reason']) ? trim($_POST['cancel_reason']) : (!empty($_POST['admin_remark']) ? trim($_POST['admin_remark']) : 'ที่จอดรถเต็ม หรือไม่ผ่านเกณฑ์การจัดสรร');
     $adminRemark = !empty($_POST['admin_remark']) ? trim($_POST['admin_remark']) : $cancelReason;
 
     try {
@@ -568,36 +568,31 @@ $countTotal = count($requests);
             <p class="text-slate-800" id="mRemarksText">-</p>
           </div>
 
-          <!-- Action Forms Container in Modal -->
+          <!-- Action Forms Container in Modal (ช่องหมายเหตุเหลืออันเดียว) -->
           <div class="border-t border-slate-200 pt-3 space-y-3" id="mActionArea">
             <div class="text-xs font-bold text-slate-700">การพิจารณาโดยแอดมิน:</div>
 
-            <!-- Approve Form -->
-            <form action="admin_parking.php" method="POST" class="space-y-2" id="mApproveForm">
-              <input type="hidden" name="request_id" id="mApproveId" value="">
+            <form action="admin_parking.php" method="POST" id="mDecisionForm" class="space-y-3">
+              <input type="hidden" name="request_id" id="mDecisionReqId" value="">
+              
+              <!-- ช่องหมายเหตุ / คอมเมนต์เหลืออันเดียว -->
               <div>
-                <input type="text" name="admin_remark" id="mApproveRemark"
-                  placeholder="หมายเหตุการอนุมัติ (เช่น อนุญาตให้จอดช่อง P-10)"
-                  class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 rounded-xl border border-slate-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition">
+                <input type="text" name="admin_remark" id="mSharedRemark"
+                  placeholder="หมายเหตุ / เหตุผลการพิจารณา (เช่น อนุญาตให้จอดช่อง P-10 หรือ ระบุเหตุผลที่ยกเลิก/ปฏิเสธ)"
+                  class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 rounded-xl border border-slate-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 transition font-medium text-slate-800">
               </div>
-              <button type="submit" name="approve_parking"
-                class="w-full py-3 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-md shadow-emerald-600/20 transition flex items-center justify-center gap-1.5 cursor-pointer">
-                <i data-lucide="check" class="w-4 h-4"></i> อนุมัติคำขอ & บันทึกสิทธิ์เข้าจอด
-              </button>
-            </form>
 
-            <!-- Cancel / Reject Form (แอดมินมีสิทธิ์ที่จะยกเลิกคำขอได้) -->
-            <form action="admin_parking.php" method="POST" class="space-y-2" id="mCancelForm" onsubmit="return confirmCancelForm(event)">
-              <input type="hidden" name="request_id" id="mCancelId" value="">
-              <div>
-                <input type="text" name="cancel_reason" id="mCancelReason"
-                  placeholder="ระบุเหตุผลการยกเลิก / ปฏิเสธ (เช่น ที่จอดรถเต็ม, ข้อมูลไม่ถูกต้อง)"
-                  class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 rounded-xl border border-slate-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition">
+              <!-- ปุ่มอนุมัติ และ ปุ่มยกเลิก/ปฏิเสธ -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button type="submit" name="approve_parking"
+                  class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-1.5 cursor-pointer">
+                  <i data-lucide="check" class="w-4 h-4"></i> อนุมัติคำขอ & บันทึกสิทธิ์เข้าจอด
+                </button>
+                <button type="submit" name="cancel_parking" onclick="return validateModalCancel(event)"
+                  class="w-full py-2.5 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs sm:text-sm border border-rose-200 transition flex items-center justify-center gap-1.5 cursor-pointer">
+                  <i data-lucide="x" class="w-4 h-4"></i> ยกเลิกคำขอ / เพิกถอนสิทธิ์ที่จอดรถ
+                </button>
               </div>
-              <button type="submit" name="cancel_parking"
-                class="w-full py-2.5 px-4 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs sm:text-sm border border-rose-200/80 transition flex items-center justify-center gap-1.5 cursor-pointer">
-                <i data-lucide="x" class="w-4 h-4"></i> ยกเลิกคำขอ / เพิกถอนสิทธิ์ที่จอดรถ
-              </button>
             </form>
 
           </div>
@@ -741,9 +736,12 @@ $countTotal = count($requests);
         remarksBox.classList.add('hidden');
       }
 
-      // Set IDs for forms
-      document.getElementById('mApproveId').value = data.id;
-      document.getElementById('mCancelId').value = data.id;
+      // Set ID and remark for form
+      document.getElementById('mDecisionReqId').value = data.id;
+      const remarkInput = document.getElementById('mSharedRemark');
+      if (remarkInput) {
+        remarkInput.value = data.adminRemark || data.cancelReason || '';
+      }
 
       document.getElementById('adminModal').classList.remove('hidden');
       document.body.style.overflow = 'hidden';
@@ -829,15 +827,20 @@ $countTotal = count($requests);
       });
     }
 
-    function confirmCancelForm(e) {
-      const reason = document.getElementById('mCancelReason').value.trim();
+    function validateModalCancel(e) {
+      const remarkInput = document.getElementById('mSharedRemark');
+      const reason = remarkInput ? remarkInput.value.trim() : '';
       if (!reason) {
         e.preventDefault();
         Swal.fire({
           icon: 'warning',
           title: 'กรุณาระบุเหตุผล',
-          text: 'กรุณาระบุเหตุผลการยกเลิกคำขอในช่องข้อความ',
-          confirmButtonColor: '#e11d48'
+          text: 'กรุณากรอกเหตุผลการยกเลิก/ปฏิเสธในช่องข้อความ เพื่อแจ้งให้ลูกบ้านทราบ',
+          confirmButtonColor: '#e11d48',
+          confirmButtonText: 'ตกลง',
+          customClass: { popup: 'rounded-3xl font-sans' }
+        }).then(() => {
+          if (remarkInput) remarkInput.focus();
         });
         return false;
       }
