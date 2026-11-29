@@ -86,7 +86,11 @@ if (isset($_POST['submit_parking_request'])) {
             } elseif ($existing && $existing['status'] === 'Pending') {
                 $message = "<div class='p-4 mb-6 bg-amber-50 border-l-4 border-amber-500 text-amber-800 rounded-2xl shadow-sm text-sm font-bold flex items-center gap-2'><i data-lucide='alert-triangle' class='w-5 h-5 shrink-0'></i> มีคำขอสำหรับป้ายทะเบียน {$additionalPlate} อยู่ระหว่างรอแอดมินตรวจสอบแล้ว กรุณาอย่าส่งคำขอซ้ำ</div>";
             } else {
-                // จัดการอัปโหลดรูปถ่ายยานพาหนะหรือเอกสาร (ถ้ามี)
+                // ตรวจสอบว่าแนบรูปถ่ายรถ (บังคับ)
+                if (!isset($_FILES['vehicle_image']) || $_FILES['vehicle_image']['error'] !== UPLOAD_ERR_OK || empty($_FILES['vehicle_image']['tmp_name'])) {
+                    $message = "<div class='p-4 mb-6 bg-rose-50 border-l-4 border-rose-500 text-rose-700 rounded-2xl shadow-sm text-sm font-bold flex items-center gap-2'><i data-lucide='image-off' class='w-5 h-5 shrink-0'></i> กรุณาแนบรูปถ่ายรถยนต์หรือสำเนาบัตรทะเบียนก่อนส่งคำขอ</div>";
+                } else {
+                // จัดการอัปโหลดรูปถ่ายยานพาหนะหรือเอกสาร
                 if (isset($_FILES['vehicle_image']) && $_FILES['vehicle_image']['error'] === UPLOAD_ERR_OK && !empty($_FILES['vehicle_image']['tmp_name'])) {
                     $uploadDir = 'uploads/';
                     if (!is_dir($uploadDir)) { mkdir($uploadDir, 0777, true); }
@@ -112,6 +116,7 @@ if (isset($_POST['submit_parking_request'])) {
                 } catch(PDOException $e) {
                     $message = "<div class='p-4 mb-6 bg-rose-50 border-l-4 border-rose-500 text-rose-700 rounded-2xl shadow-sm text-sm font-bold flex items-center gap-2'><i data-lucide='alert-circle' class='w-5 h-5 shrink-0'></i> เกิดข้อผิดพลาดในการบันทึก: " . htmlspecialchars($e->getMessage()) . "</div>";
                 }
+                } // end image required else
             }
         }
     }
@@ -487,6 +492,7 @@ $activeTab = isset($_GET['tab']) && $_GET['tab'] === 'history' ? 'history' : 're
               <!-- ปุ่มยกเลิกคำขอ -->
               <form action="tenant_parking.php" method="POST" onsubmit="return confirmCancelRequest(event)" onclick="event.stopPropagation();">
                 <input type="hidden" name="request_id" value="<?php echo $pendingRequest['id']; ?>">
+                <input type="hidden" name="cancel_request" value="1">
                 <button type="submit" name="cancel_request"
                   class="px-3.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs transition border border-rose-200 flex items-center gap-1.5 cursor-pointer" title="ยกเลิกคำขอนี้">
                   <i data-lucide="x" class="w-3.5 h-3.5"></i> ขอยกเลิกคำขอ
@@ -995,6 +1001,7 @@ $activeTab = isset($_GET['tab']) && $_GET['tab'] === 'history' ? 'history' : 're
       <div id="modalPendingCancelArea">
         <form id="modalCancelForm" action="tenant_parking.php" method="POST" onsubmit="return confirmCancelRequest(event)">
           <input type="hidden" name="request_id" id="modalCancelRequestId" value="">
+          <input type="hidden" name="cancel_request" value="1">
           <button type="submit" name="cancel_request" class="px-4 py-2.5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs sm:text-sm border border-rose-200 flex items-center gap-2 transition cursor-pointer">
             <i data-lucide="x" class="w-4 h-4"></i> ขอยกเลิกคำขอนี้
           </button>
@@ -1281,6 +1288,27 @@ $activeTab = isset($_GET['tab']) && $_GET['tab'] === 'history' ? 'history' : 're
           title: 'กรุณากรอกข้อมูลให้ครบ',
           text: 'กรุณากรอกทั้งป้ายทะเบียนคันปัจจุบัน ป้ายทะเบียนคันที่ขอเพิ่ม และจังหวัด',
           confirmButtonColor: '#0891b2',
+          customClass: { popup: 'rounded-3xl font-sans' }
+        });
+        return false;
+      }
+      // ตรวจสอบว่าแนบรูปถ่ายรถแล้ว
+      const vehicleImageInput = document.getElementById('vehicle_image');
+      if (!vehicleImageInput || !vehicleImageInput.files || vehicleImageInput.files.length === 0) {
+        const dropzone = vehicleImageInput ? vehicleImageInput.closest('.relative.border-2') || vehicleImageInput.parentElement : null;
+        if (dropzone) {
+          dropzone.classList.add('border-rose-400', 'bg-rose-50/30');
+          dropzone.classList.remove('border-slate-200', 'bg-slate-50/50');
+          setTimeout(() => {
+            dropzone.classList.remove('border-rose-400', 'bg-rose-50/30');
+            dropzone.classList.add('border-slate-200', 'bg-slate-50/50');
+          }, 3000);
+        }
+        Swal.fire({
+          icon: 'warning',
+          title: 'กรุณาแนบรูปถ่ายรถ',
+          text: 'จำเป็นต้องแนบรูปถ่ายรถยนต์หรือสำเนาบัตรทะเบียนก่อนส่งคำขอ',
+          confirmButtonColor: '#e11d48',
           customClass: { popup: 'rounded-3xl font-sans' }
         });
         return false;
