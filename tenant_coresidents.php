@@ -82,23 +82,28 @@ if (isset($_POST['submit_coresident'])) {
 
         $phoneNumber = trim($_POST['phoneNumber']);
 
+        $coresidentId = isset($_POST['coresident_id']) ? intval($_POST['coresident_id']) : 0;
+
         $idCardImage = null;
 
 
 
         // ตรวจสอบว่ามีคำขอของบุคคลนี้อยู่แล้วหรือไม่ (ป้องกันการส่งซ้ำ)
-
-        $checkStmt = $conn->prepare("
-
-            SELECT id, status, fullName FROM coresidents 
-
-            WHERE tenantId = ? AND roomId = ? AND (idCardNumber = ? OR fullName = ?)
-
-            ORDER BY FIELD(status, 'Approved', 'Pending', 'Rejected') LIMIT 1
-
-        ");
-
-        $checkStmt->execute([$tenantId, $roomId, $idCardNumber, $fullName]);
+        if ($coresidentId > 0) {
+            $checkStmt = $conn->prepare("
+                SELECT id, status, fullName FROM coresidents 
+                WHERE tenantId = ? AND roomId = ? AND id != ? AND (idCardNumber = ? OR fullName = ?)
+                ORDER BY FIELD(status, 'Approved', 'Pending', 'Rejected') LIMIT 1
+            ");
+            $checkStmt->execute([$tenantId, $roomId, $coresidentId, $idCardNumber, $fullName]);
+        } else {
+            $checkStmt = $conn->prepare("
+                SELECT id, status, fullName FROM coresidents 
+                WHERE tenantId = ? AND roomId = ? AND (idCardNumber = ? OR fullName = ?)
+                ORDER BY FIELD(status, 'Approved', 'Pending', 'Rejected') LIMIT 1
+            ");
+            $checkStmt->execute([$tenantId, $roomId, $idCardNumber, $fullName]);
+        }
 
         $existing = $checkStmt->fetch(PDO::FETCH_ASSOC);
 
@@ -112,68 +117,68 @@ if (isset($_POST['submit_coresident'])) {
 
             $message = "<div class='p-4 mb-6 bg-amber-50 border-l-4 border-amber-500 text-amber-700 rounded-r-xl shadow-sm text-sm font-bold flex items-center gap-2'><i data-lucide='alert-triangle' class='w-5 h-5'></i> คำขอสำหรับบุคคลนี้ได้ถูกส่งไปแล้วและอยู่ระหว่างรอแอดมินอนุมัติ กรุณาอย่าส่งคำขอซ้ำ</div>";
 
-        } elseif (!isset($_FILES['id_card_image']) || $_FILES['id_card_image']['error'] !== UPLOAD_ERR_OK || empty($_FILES['id_card_image']['tmp_name'])) {
-
-            $message = "<div class='p-4 mb-6 bg-rose-50 border-l-4 border-rose-500 text-rose-700 rounded-r-xl shadow-sm text-sm font-bold flex items-center gap-2'><i data-lucide='alert-circle' class='w-5 h-5'></i> กรุณาแนบรูปถ่ายสำเนาบัตรประชาชน หรือ เอกสารยืนยันตัวตน (บังคับแนบเอกสารเพื่อใช้ตรวจสอบ)</div>";
-
         } else {
-
-            // ตรวจสอบรูปภาพบัตรประชาชน / เอกสาร
-
-            $uploadDir = 'uploads/';
-
-            if (!is_dir($uploadDir)) { mkdir($uploadDir, 0777, true); }
-
-            $ext = strtolower(pathinfo($_FILES['id_card_image']['name'], PATHINFO_EXTENSION));
-
-            $allowedExts = ['jpg', 'jpeg', 'png', 'webp'];
-
-
-
-            if (!in_array($ext, $allowedExts)) {
-
-                $message = "<div class='p-4 mb-6 bg-rose-50 border-l-4 border-rose-500 text-rose-700 rounded-r-xl shadow-sm text-sm font-bold flex items-center gap-2'><i data-lucide='alert-circle' class='w-5 h-5'></i> รูปแบบไฟล์ไม่ถูกต้อง กรุณาอัปโหลดไฟล์รูปภาพ (JPG, PNG, WEBP) เท่านั้น</div>";
-
-            } else {
-
-                $fileName = time() . '_coresident_' . bin2hex(random_bytes(4)) . '.' . $ext;
-
-                $targetFilePath = $uploadDir . $fileName;
-
-
-
-                if (move_uploaded_file($_FILES['id_card_image']['tmp_name'], $targetFilePath)) {
-
-                    $idCardImage = $targetFilePath;
-
-                    try {
-
-                        $stmt = $conn->prepare("
-
-                            INSERT INTO coresidents (tenantId, roomId, fullName, relationship, idCardNumber, phoneNumber, idCardImage, status) 
-
-                            VALUES (?, ?, ?, ?, ?, ?, ?, 'Pending')
-
-                        ");
-
-                        $stmt->execute([$tenantId, $roomId, $fullName, $relationship, $idCardNumber, $phoneNumber, $idCardImage]);
-
-                        $message = "<div class='p-4 mb-6 bg-emerald-50 border-l-4 border-emerald-500 text-emerald-700 rounded-r-xl shadow-sm text-sm font-bold flex items-center gap-2'><i data-lucide='check-circle-2' class='w-5 h-5'></i> ส่งคำขอเพิ่มผู้ร่วมอาศัยสำเร็จแล้ว! กรุณารอแอดมินนิติบุคคลพิจารณาอนุมัติ</div>";
-
-                    } catch(PDOException $e) {
-
-                        $message = "<div class='p-4 mb-6 bg-rose-50 border-l-4 border-rose-500 text-rose-700 rounded-r-xl shadow-sm text-sm font-bold flex items-center gap-2'><i data-lucide='alert-circle' class='w-5 h-5'></i> เกิดข้อผิดพลาดในการบันทึกข้อมูล: " . htmlspecialchars($e->getMessage()) . "</div>";
-
-                    }
-
-                } else {
-
-                    $message = "<div class='p-4 mb-6 bg-rose-50 border-l-4 border-rose-500 text-rose-700 rounded-r-xl shadow-sm text-sm font-bold flex items-center gap-2'><i data-lucide='alert-circle' class='w-5 h-5'></i> เกิดข้อผิดพลาดในการอัปโหลดรูปภาพ กรุณาลองใหม่อีกครั้ง</div>";
-
-                }
-
+            $hasNewUpload = (isset($_FILES['id_card_image']) && $_FILES['id_card_image']['error'] === UPLOAD_ERR_OK && !empty($_FILES['id_card_image']['tmp_name']));
+            
+            // กรณีเป็นคำขอยื่นใหม่ (Resubmit) แต่ไม่ได้เปลี่ยนไฟล์รูป สามารถใช้รูปเดิมได้
+            $currentDocImage = null;
+            if ($coresidentId > 0) {
+                $stmtCur = $conn->prepare("SELECT idCardImage FROM coresidents WHERE id = ? AND tenantId = ?");
+                $stmtCur->execute([$coresidentId, $tenantId]);
+                $currentDocImage = $stmtCur->fetchColumn();
             }
 
+            if (!$hasNewUpload && empty($currentDocImage)) {
+                $message = "<div class='p-4 mb-6 bg-rose-50 border-l-4 border-rose-500 text-rose-700 rounded-r-xl shadow-sm text-sm font-bold flex items-center gap-2'><i data-lucide='alert-circle' class='w-5 h-5'></i> กรุณาแนบรูปถ่ายสำเนาบัตรประชาชน หรือ เอกสารยืนยันตัวตน (บังคับแนบเอกสารเพื่อใช้ตรวจสอบ)</div>";
+            } else {
+                $uploadOk = true;
+                if ($hasNewUpload) {
+                    $uploadDir = 'uploads/';
+                    if (!is_dir($uploadDir)) { mkdir($uploadDir, 0777, true); }
+                    $ext = strtolower(pathinfo($_FILES['id_card_image']['name'], PATHINFO_EXTENSION));
+                    $allowedExts = ['jpg', 'jpeg', 'png', 'webp'];
+
+                    if (!in_array($ext, $allowedExts)) {
+                        $uploadOk = false;
+                        $message = "<div class='p-4 mb-6 bg-rose-50 border-l-4 border-rose-500 text-rose-700 rounded-r-xl shadow-sm text-sm font-bold flex items-center gap-2'><i data-lucide='alert-circle' class='w-5 h-5'></i> รูปแบบไฟล์ไม่ถูกต้อง กรุณาอัปโหลดไฟล์รูปภาพ (JPG, PNG, WEBP) เท่านั้น</div>";
+                    } else {
+                        $fileName = time() . '_coresident_' . bin2hex(random_bytes(4)) . '.' . $ext;
+                        $targetFilePath = $uploadDir . $fileName;
+                        if (move_uploaded_file($_FILES['id_card_image']['tmp_name'], $targetFilePath)) {
+                            $idCardImage = $targetFilePath;
+                        } else {
+                            $uploadOk = false;
+                            $message = "<div class='p-4 mb-6 bg-rose-50 border-l-4 border-rose-500 text-rose-700 rounded-r-xl shadow-sm text-sm font-bold flex items-center gap-2'><i data-lucide='alert-circle' class='w-5 h-5'></i> เกิดข้อผิดพลาดในการอัปโหลดรูปภาพ กรุณาลองใหม่อีกครั้ง</div>";
+                        }
+                    }
+                } else {
+                    $idCardImage = $currentDocImage;
+                }
+
+                if ($uploadOk) {
+                    try {
+                        if ($coresidentId > 0) {
+                            // อัปเดตรายการเดิมที่เคยถูกปฏิเสธให้กลับเป็น Pending และล้าง adminRemark เก่า
+                            $stmt = $conn->prepare("
+                                UPDATE coresidents 
+                                SET fullName = ?, relationship = ?, idCardNumber = ?, phoneNumber = ?, idCardImage = ?, status = 'Pending', adminRemark = NULL, cancelReason = NULL, created_at = CURRENT_TIMESTAMP
+                                WHERE id = ? AND tenantId = ?
+                            ");
+                            $stmt->execute([$fullName, $relationship, $idCardNumber, $phoneNumber, $idCardImage, $coresidentId, $tenantId]);
+                            $message = "<div class='p-4 mb-6 bg-emerald-50 border-l-4 border-emerald-500 text-emerald-700 rounded-r-xl shadow-sm text-sm font-bold flex items-center gap-2'><i data-lucide='check-circle-2' class='w-5 h-5'></i> แก้ไขและส่งคำขอให้แอดมินพิจารณาอนุมัติใหม่อีกครั้งเรียบร้อยแล้ว!</div>";
+                        } else {
+                            $stmt = $conn->prepare("
+                                INSERT INTO coresidents (tenantId, roomId, fullName, relationship, idCardNumber, phoneNumber, idCardImage, status) 
+                                VALUES (?, ?, ?, ?, ?, ?, ?, 'Pending')
+                            ");
+                            $stmt->execute([$tenantId, $roomId, $fullName, $relationship, $idCardNumber, $phoneNumber, $idCardImage]);
+                            $message = "<div class='p-4 mb-6 bg-emerald-50 border-l-4 border-emerald-500 text-emerald-700 rounded-r-xl shadow-sm text-sm font-bold flex items-center gap-2'><i data-lucide='check-circle-2' class='w-5 h-5'></i> ส่งคำขอเพิ่มผู้ร่วมอาศัยสำเร็จแล้ว! กรุณารอแอดมินนิติบุคคลพิจารณาอนุมัติ</div>";
+                        }
+                    } catch(PDOException $e) {
+                        $message = "<div class='p-4 mb-6 bg-rose-50 border-l-4 border-rose-500 text-rose-700 rounded-r-xl shadow-sm text-sm font-bold flex items-center gap-2'><i data-lucide='alert-circle' class='w-5 h-5'></i> เกิดข้อผิดพลาดในการบันทึกข้อมูล: " . htmlspecialchars($e->getMessage()) . "</div>";
+                    }
+                }
+            }
         }
 
     }
@@ -396,95 +401,11 @@ foreach($coresidents as $c) {
 
   <title>jasmin</title>
 
-  <script src="https://cdn.tailwindcss.com">
-    function toggleRelDropdown(e) {
-        if (e) e.stopPropagation();
-        const menu = document.getElementById('relDropdownMenu');
-        const chevron = document.getElementById('relChevron');
-        if (menu) {
-            const isHidden = menu.classList.contains('hidden');
-            menu.classList.toggle('hidden');
-            if (chevron) {
-                if (isHidden) chevron.classList.add('rotate-180');
-                else chevron.classList.remove('rotate-180');
-            }
-        }
-        if (window.lucide) lucide.createIcons();
-    }
-
-    function selectRelOption(val, icon, e) {
-        if (e) e.stopPropagation();
-        const input = document.getElementById('relationshipInput');
-        if (input) input.value = val;
-        const triggerText = document.getElementById('relTriggerText');
-        if (triggerText) {
-            triggerText.innerText = val;
-            triggerText.className = 'text-slate-800 font-bold';
-        }
-        const triggerIcon = document.getElementById('relTriggerIcon');
-        if (triggerIcon) triggerIcon.innerText = icon;
-        const menu = document.getElementById('relDropdownMenu');
-        if (menu) menu.classList.add('hidden');
-        const chevron = document.getElementById('relChevron');
-        if (chevron) chevron.classList.remove('rotate-180');
-    }
-
-    document.addEventListener('click', function(e) {
-        if (!e.target.closest('#customRelDropdown')) {
-            const menu = document.getElementById('relDropdownMenu');
-            if (menu) menu.classList.add('hidden');
-            const ch = document.getElementById('relChevron');
-            if (ch) ch.classList.remove('rotate-180');
-        }
-    });
-
-</script>
+  <script src="https://cdn.tailwindcss.com"></script>
 
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Kanit:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-  <script src="https://unpkg.com/lucide@latest">
-    function toggleRelDropdown(e) {
-        if (e) e.stopPropagation();
-        const menu = document.getElementById('relDropdownMenu');
-        const chevron = document.getElementById('relChevron');
-        if (menu) {
-            const isHidden = menu.classList.contains('hidden');
-            menu.classList.toggle('hidden');
-            if (chevron) {
-                if (isHidden) chevron.classList.add('rotate-180');
-                else chevron.classList.remove('rotate-180');
-            }
-        }
-        if (window.lucide) lucide.createIcons();
-    }
-
-    function selectRelOption(val, icon, e) {
-        if (e) e.stopPropagation();
-        const input = document.getElementById('relationshipInput');
-        if (input) input.value = val;
-        const triggerText = document.getElementById('relTriggerText');
-        if (triggerText) {
-            triggerText.innerText = val;
-            triggerText.className = 'text-slate-800 font-bold';
-        }
-        const triggerIcon = document.getElementById('relTriggerIcon');
-        if (triggerIcon) triggerIcon.innerText = icon;
-        const menu = document.getElementById('relDropdownMenu');
-        if (menu) menu.classList.add('hidden');
-        const chevron = document.getElementById('relChevron');
-        if (chevron) chevron.classList.remove('rotate-180');
-    }
-
-    document.addEventListener('click', function(e) {
-        if (!e.target.closest('#customRelDropdown')) {
-            const menu = document.getElementById('relDropdownMenu');
-            if (menu) menu.classList.add('hidden');
-            const ch = document.getElementById('relChevron');
-            if (ch) ch.classList.remove('rotate-180');
-        }
-    });
-
-</script>
+  <script src="https://unpkg.com/lucide@latest"></script>
 
   <script>
 
@@ -494,49 +415,7 @@ foreach($coresidents as $c) {
 
     }
 
-  
-    function toggleRelDropdown(e) {
-        if (e) e.stopPropagation();
-        const menu = document.getElementById('relDropdownMenu');
-        const chevron = document.getElementById('relChevron');
-        if (menu) {
-            const isHidden = menu.classList.contains('hidden');
-            menu.classList.toggle('hidden');
-            if (chevron) {
-                if (isHidden) chevron.classList.add('rotate-180');
-                else chevron.classList.remove('rotate-180');
-            }
-        }
-        if (window.lucide) lucide.createIcons();
-    }
-
-    function selectRelOption(val, icon, e) {
-        if (e) e.stopPropagation();
-        const input = document.getElementById('relationshipInput');
-        if (input) input.value = val;
-        const triggerText = document.getElementById('relTriggerText');
-        if (triggerText) {
-            triggerText.innerText = val;
-            triggerText.className = 'text-slate-800 font-bold';
-        }
-        const triggerIcon = document.getElementById('relTriggerIcon');
-        if (triggerIcon) triggerIcon.innerText = icon;
-        const menu = document.getElementById('relDropdownMenu');
-        if (menu) menu.classList.add('hidden');
-        const chevron = document.getElementById('relChevron');
-        if (chevron) chevron.classList.remove('rotate-180');
-    }
-
-    document.addEventListener('click', function(e) {
-        if (!e.target.closest('#customRelDropdown')) {
-            const menu = document.getElementById('relDropdownMenu');
-            if (menu) menu.classList.add('hidden');
-            const ch = document.getElementById('relChevron');
-            if (ch) ch.classList.remove('rotate-180');
-        }
-    });
-
-</script>
+  </script>
 
   <style>
 
@@ -1012,6 +891,24 @@ foreach($coresidents as $c) {
 
                 </form>
 
+              <?php elseif($status === 'Rejected'): ?>
+
+                <!-- ปุ่มแก้ไขและยื่นคำขอใหม่ให้แอดมินอนุมัติอีกครั้ง -->
+
+                <button type="button" onclick="openResubmitModal(<?php echo htmlspecialchars(json_encode([
+                    'id' => $item['id'],
+                    'fullName' => $item['fullName'],
+                    'relationship' => $item['relationship'],
+                    'phoneNumber' => $item['phoneNumber'],
+                    'idCardNumber' => $item['idCardNumber'],
+                    'idCardImage' => $item['idCardImage'] ?? '',
+                    'adminRemark' => $item['adminRemark'] ?? ''
+                ], JSON_UNESCAPED_UNICODE)); ?>)" class="flex-1 sm:flex-initial justify-center px-3.5 py-2 sm:py-1.5 bg-gradient-to-r from-rose-600 via-rose-500 to-pink-600 hover:from-rose-700 hover:to-pink-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition shadow-sm cursor-pointer active:scale-95">
+
+                  <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> แก้ไขและส่งคำขอใหม่
+
+                </button>
+
               <?php endif; ?>
 
             </div>
@@ -1084,9 +981,9 @@ foreach($coresidents as $c) {
 
         <div>
 
-          <h3 class="font-display font-bold text-slate-800 text-base sm:text-lg flex items-center gap-2">
+          <h3 id="requestModalTitle" class="font-display font-bold text-slate-800 text-base sm:text-lg flex items-center gap-2">
 
-              <i data-lucide="user-plus" class="w-5 h-5 text-indigo-600"></i> แบบฟอร์มขอเพิ่มผู้ร่วมอาศัย
+              <i id="requestModalIcon" data-lucide="user-plus" class="w-5 h-5 text-indigo-600"></i> <span id="requestModalHeadingText">แบบฟอร์มขอเพิ่มผู้ร่วมอาศัย</span>
 
           </h3>
 
@@ -1105,6 +1002,17 @@ foreach($coresidents as $c) {
 
 
       <form action="" method="POST" enctype="multipart/form-data" id="coresidentForm" onsubmit="return validateCoresidentForm(event);" class="space-y-3.5 sm:space-y-4">
+
+        <input type="hidden" name="coresident_id" id="coEditIdInput" value="0">
+
+        <!-- กล่องแจ้งเตือนเหตุผลที่แอดมินปฏิเสธ (กรณีแก้ไขส่งใหม่) -->
+        <div id="coRejectAlertBox" class="hidden p-3 sm:p-3.5 bg-rose-50 border border-rose-200 rounded-2xl text-xs text-rose-700">
+          <div class="font-bold flex items-center gap-1 mb-1 text-rose-800">
+            <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-600"></i> สิ่งที่แอดมินแจ้งให้แก้ไข:
+          </div>
+          <div id="coRejectAlertText" class="text-rose-700 whitespace-pre-line bg-white/80 p-2.5 rounded-xl border border-rose-100"></div>
+          <p class="text-[11px] text-rose-500 mt-1.5">* กรุณาตรวจสอบแก้ไขข้อมูลหรือแนบเอกสารใหม่ แล้วกดส่งคำขออีกครั้ง</p>
+        </div>
 
         <div>
 
@@ -1244,9 +1152,9 @@ foreach($coresidents as $c) {
 
           </button>
 
-          <button type="submit" name="submit_coresident" class="flex-1 py-2.5 bg-rose-500 hover:bg-rose-600 text-white text-xs sm:text-sm font-bold rounded-xl shadow-md transition flex items-center justify-center gap-1.5 cursor-pointer">
+          <button type="submit" name="submit_coresident" id="coSubmitBtn" class="flex-1 py-2.5 bg-rose-500 hover:bg-rose-600 text-white text-xs sm:text-sm font-bold rounded-xl shadow-md transition flex items-center justify-center gap-1.5 cursor-pointer">
 
-            <i data-lucide="send" class="w-4 h-4"></i> ส่งคำขอ
+            <i data-lucide="send" class="w-4 h-4"></i> <span id="coSubmitBtnText">ส่งคำขอ</span>
 
           </button>
 
@@ -1370,9 +1278,114 @@ foreach($coresidents as $c) {
 
 
     function openRequestModal() {
+      // รีเซ็ตฟอร์มเป็นสถานะยื่นขอเพิ่มใหม่
+      document.getElementById('coEditIdInput').value = '0';
+      document.getElementById('coresidentForm').reset();
+      document.getElementById('relationshipInput').value = '';
+      document.getElementById('relTriggerText').innerText = '-- เลือกความสัมพันธ์ --';
+      document.getElementById('relTriggerText').className = 'text-slate-400';
+      document.getElementById('relTriggerIcon').innerText = '👥';
+
+      const heading = document.getElementById('requestModalHeadingText');
+      if (heading) heading.innerText = 'แบบฟอร์มขอเพิ่มผู้ร่วมอาศัย';
+      const submitText = document.getElementById('coSubmitBtnText');
+      if (submitText) submitText.innerText = 'ส่งคำขอ';
+
+      document.getElementById('coRejectAlertBox').classList.add('hidden');
+      document.getElementById('uploadPlaceholder').classList.remove('hidden');
+      document.getElementById('uploadPreviewWrap').classList.add('hidden');
+      document.getElementById('uploadPreviewImg').src = '';
+      document.getElementById('fileRequiredAlert').classList.add('hidden');
+
+      const dropzone = document.getElementById('dropzoneBox');
+      if (dropzone) {
+        dropzone.classList.remove('border-rose-500', 'bg-rose-50/40', 'border-emerald-500', 'bg-emerald-50/20');
+        dropzone.classList.add('border-rose-100/80');
+      }
+
+      document.getElementById('idCardFileInput').required = true;
+      document.getElementById('requestModal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // ฟังก์ชันเปิด Modal แก้ไขและยื่นคำขอใหม่สำหรับรายการที่ Rejected
+    function openResubmitModal(data) {
+      if (!data) return;
+
+      document.getElementById('coEditIdInput').value = data.id || '0';
+      document.getElementById('coFullNameInput').value = data.fullName || '';
+      document.getElementById('coPhoneInput').value = data.phoneNumber || '';
+      document.getElementById('coIdCardInput').value = data.idCardNumber || '';
+
+      // จัดการความสัมพันธ์
+      const rel = data.relationship || '';
+      const relInput = document.getElementById('relationshipInput');
+      if (relInput) relInput.value = rel;
+      
+      const relIcons = {
+        'แฟน / คู่สมรส': '💕',
+        'บุตร / ธิดา': '👶',
+        'บิดา / มารดา': '👨‍👩‍👧',
+        'พี่ / น้อง': '👫',
+        'เพื่อน': '🤝',
+        'ญาติ': '🏡',
+        'อื่นๆ': '💬'
+      };
+      const triggerText = document.getElementById('relTriggerText');
+      if (triggerText) {
+        triggerText.innerText = rel || '-- เลือกความสัมพันธ์ --';
+        triggerText.className = rel ? 'text-slate-800 font-bold' : 'text-slate-400';
+      }
+      const triggerIcon = document.getElementById('relTriggerIcon');
+      if (triggerIcon) {
+        triggerIcon.innerText = relIcons[rel] || '👥';
+      }
+
+      // แสดงเหตุผลที่ปฏิเสธ
+      const rejectBox = document.getElementById('coRejectAlertBox');
+      const rejectText = document.getElementById('coRejectAlertText');
+      if (data.adminRemark && data.adminRemark.trim() !== '') {
+        rejectText.innerText = data.adminRemark;
+        rejectBox.classList.remove('hidden');
+      } else {
+        rejectBox.classList.add('hidden');
+      }
+
+      // ปรับหัวข้อ Modal และปุ่มบันทึก
+      const heading = document.getElementById('requestModalHeadingText');
+      if (heading) heading.innerText = 'แก้ไขและส่งคำขอให้พิจารณาใหม่';
+      const submitText = document.getElementById('coSubmitBtnText');
+      if (submitText) submitText.innerText = 'บันทึกและส่งคำขอใหม่';
+
+      // จัดการรูปภาพเดิม (ถ้ามี)
+      const dropzone = document.getElementById('dropzoneBox');
+      const fileInput = document.getElementById('idCardFileInput');
+      const uploadPlaceholder = document.getElementById('uploadPlaceholder');
+      const uploadPreviewWrap = document.getElementById('uploadPreviewWrap');
+      const uploadPreviewImg = document.getElementById('uploadPreviewImg');
+      const uploadFileName = document.getElementById('uploadFileName');
+
+      if (data.idCardImage && data.idCardImage.trim() !== '') {
+        uploadPlaceholder.classList.add('hidden');
+        uploadPreviewWrap.classList.remove('hidden');
+        uploadPreviewImg.src = data.idCardImage;
+        uploadFileName.innerText = 'เอกสารเดิมที่เคยแนบไว้ (คลิกหากต้องการเปลี่ยนรูปใหม่)';
+        fileInput.required = false; // สามารถใช้รูปเดิมได้ถ้าไม่เลือกไฟล์ใหม่
+      } else {
+        uploadPlaceholder.classList.remove('hidden');
+        uploadPreviewWrap.classList.add('hidden');
+        uploadPreviewImg.src = '';
+        fileInput.required = true;
+      }
+
+      if (dropzone) {
+        dropzone.classList.remove('border-rose-500', 'bg-rose-50/40');
+        dropzone.classList.add('border-rose-100/80');
+      }
+      document.getElementById('fileRequiredAlert').classList.add('hidden');
 
       document.getElementById('requestModal').classList.remove('hidden');
-
+      if (window.lucide) lucide.createIcons();
     }
 
     function closeRequestModal() {
@@ -1479,7 +1492,11 @@ foreach($coresidents as $c) {
 
 
 
-      if (!fileInput || !fileInput.files || fileInput.files.length === 0) {
+      const editId = document.getElementById('coEditIdInput').value;
+      const previewImg = document.getElementById('uploadPreviewImg');
+      const hasExistingImg = (editId && editId !== '0' && previewImg && previewImg.src && previewImg.src.trim() !== '');
+
+      if ((!fileInput || !fileInput.files || fileInput.files.length === 0) && !hasExistingImg) {
 
         if (alertText) alertText.classList.remove('hidden');
 

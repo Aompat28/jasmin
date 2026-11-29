@@ -720,8 +720,15 @@ foreach ($coresidents as $co) {
 
         ];
 
+    } elseif ($co['status'] === 'Rejected') {
+        $rejectReason = !empty($co['adminRemark']) ? ' (' . htmlspecialchars($co['adminRemark']) . ')' : '';
+        $tenantNotifications[] = [
+            'type' => 'danger', 'icon' => 'alert-circle',
+            'title' => 'คำขอผู้ร่วมพักอาศัยไม่ผ่าน: ' . htmlspecialchars($co['fullName']),
+            'desc' => 'แอดมินแจ้งปฏิเสธคำขอ' . $rejectReason . ' แตะเพื่อแก้ไขและส่งใหม่',
+            'link' => 'tenant_coresidents.php', 'onclick' => "", 'linkText' => 'แก้ไขและส่งใหม่'
+        ];
     }
-
 }
 
 
