@@ -262,44 +262,57 @@ if (isset($_POST['unassign_task'])) {
 
 
 
-// --- 🌟 2.2 ระบบทำเครื่องหมายเสร็จสิ้นงานโดยแอดมิน (Admin Complete Task) 🌟 ---
+// --- 🌟 2.2 ระบบทำเครื่องหมายเสร็จสิ้นงานโดยแอดมิน (Admin Complete Task - อนุญาตเฉพาะเมื่อช่างส่งงานแล้วเท่านั้น) 🌟 ---
 if (isset($_POST['admin_complete_task'])) {
     $requestId = intval($_POST['request_id']);
-    $adminComment = trim($_POST['admin_comment'] ?? '');
+    
+    // ตรวจสอบว่าช่างได้ส่งงานเข้ามาแล้วหรือไม่ (สถานะต้องเป็น 'Pending Approval')
+    $checkStmt = $conn->prepare("SELECT status FROM ServiceRequest WHERE requestId = ?");
+    $checkStmt->execute([$requestId]);
+    $currStatus = $checkStmt->fetchColumn();
 
-    $completionImagePath = null;
-    if (isset($_FILES['completion_image']) && $_FILES['completion_image']['error'] == 0) {
-        $uploadDir = 'uploads/completions/';
-        if (!is_dir($uploadDir)) { mkdir($uploadDir, 0777, true); }
-        $fileName = time() . '_admin_' . basename($_FILES['completion_image']['name']);
-        $targetFilePath = $uploadDir . $fileName;
-        if (move_uploaded_file($_FILES['completion_image']['tmp_name'], $targetFilePath)) {
-            $completionImagePath = $targetFilePath;
-        }
-    }
-
-    if ($completionImagePath) {
-        if (!empty($adminComment)) {
-            $stmt = $conn->prepare("UPDATE ServiceRequest SET status = 'Completed', completionImage = ?, completedAt = COALESCE(completedAt, NOW()), staffComment = ?, staffCommentedAt = COALESCE(staffCommentedAt, NOW()) WHERE requestId = ?");
-            $stmt->execute([$completionImagePath, $adminComment, $requestId]);
-        } else {
-            $stmt = $conn->prepare("UPDATE ServiceRequest SET status = 'Completed', completionImage = ?, completedAt = COALESCE(completedAt, NOW()) WHERE requestId = ?");
-            $stmt->execute([$completionImagePath, $requestId]);
-        }
+    if ($currStatus !== 'Pending Approval') {
+        $message = "<div class='alert-box p-4 mb-6 bg-rose-50 border-l-4 border-rose-500 text-rose-800 rounded-r-xl shadow-sm text-sm font-bold flex items-center gap-2'>
+            <i data-lucide='alert-circle' class='w-5 h-5 shrink-0 text-rose-600'></i>
+            <span>ไม่สามารถจบงานได้: แอดมินจะกดจบงานได้หลังจากช่างส่งมอบงานแล้วเท่านั้น (สถานะต้องเป็น 'รอแอดมินอนุมัติ')</span>
+        </div>";
     } else {
-        if (!empty($adminComment)) {
-            $stmt = $conn->prepare("UPDATE ServiceRequest SET status = 'Completed', completedAt = COALESCE(completedAt, NOW()), staffComment = ?, staffCommentedAt = COALESCE(staffCommentedAt, NOW()) WHERE requestId = ?");
-            $stmt->execute([$adminComment, $requestId]);
-        } else {
-            $stmt = $conn->prepare("UPDATE ServiceRequest SET status = 'Completed', completedAt = COALESCE(completedAt, NOW()) WHERE requestId = ?");
-            $stmt->execute([$requestId]);
-        }
-    }
+        $adminComment = trim($_POST['admin_comment'] ?? '');
 
-    $message = "<div class='alert-box p-4 mb-6 bg-emerald-50 border-l-4 border-emerald-500 text-emerald-800 rounded-r-xl shadow-sm text-sm font-bold flex items-center gap-2'>
-        <i data-lucide='check-circle-2' class='w-5 h-5 shrink-0 text-emerald-600'></i>
-        <span>อัปเดตสถานะงานเป็น <b>'เสร็จสิ้นเรียบร้อย' (Completed)</b> สำเร็จ! ระบบได้อัปเดตสถานะให้ผู้เช่า แอดมิน และช่างเห็นตรงกันแล้ว</span>
-    </div>";
+        $completionImagePath = null;
+        if (isset($_FILES['completion_image']) && $_FILES['completion_image']['error'] == 0) {
+            $uploadDir = 'uploads/completions/';
+            if (!is_dir($uploadDir)) { mkdir($uploadDir, 0777, true); }
+            $fileName = time() . '_admin_' . basename($_FILES['completion_image']['name']);
+            $targetFilePath = $uploadDir . $fileName;
+            if (move_uploaded_file($_FILES['completion_image']['tmp_name'], $targetFilePath)) {
+                $completionImagePath = $targetFilePath;
+            }
+        }
+
+        if ($completionImagePath) {
+            if (!empty($adminComment)) {
+                $stmt = $conn->prepare("UPDATE ServiceRequest SET status = 'Completed', completionImage = ?, completedAt = COALESCE(completedAt, NOW()), adminApprovedAt = NOW(), staffComment = ?, staffCommentedAt = COALESCE(staffCommentedAt, NOW()) WHERE requestId = ?");
+                $stmt->execute([$completionImagePath, $adminComment, $requestId]);
+            } else {
+                $stmt = $conn->prepare("UPDATE ServiceRequest SET status = 'Completed', completionImage = ?, completedAt = COALESCE(completedAt, NOW()), adminApprovedAt = NOW() WHERE requestId = ?");
+                $stmt->execute([$completionImagePath, $requestId]);
+            }
+        } else {
+            if (!empty($adminComment)) {
+                $stmt = $conn->prepare("UPDATE ServiceRequest SET status = 'Completed', completedAt = COALESCE(completedAt, NOW()), adminApprovedAt = NOW(), staffComment = ?, staffCommentedAt = COALESCE(staffCommentedAt, NOW()) WHERE requestId = ?");
+                $stmt->execute([$adminComment, $requestId]);
+            } else {
+                $stmt = $conn->prepare("UPDATE ServiceRequest SET status = 'Completed', completedAt = COALESCE(completedAt, NOW()), adminApprovedAt = NOW() WHERE requestId = ?");
+                $stmt->execute([$requestId]);
+            }
+        }
+
+        $message = "<div class='alert-box p-4 mb-6 bg-emerald-50 border-l-4 border-emerald-500 text-emerald-800 rounded-r-xl shadow-sm text-sm font-bold flex items-center gap-2'>
+            <i data-lucide='check-circle-2' class='w-5 h-5 shrink-0 text-emerald-600'></i>
+            <span>อัปเดตสถานะงานเป็น <b>'เสร็จสิ้นเรียบร้อย' (Completed)</b> สำเร็จ! ระบบได้อัปเดตสถานะให้ผู้เช่า แอดมิน และช่างเห็นตรงกันแล้ว</span>
+        </div>";
+    }
 }
 
 // --- 🌟 2.3 ระบบอนุมัติงานที่ช่างส่งมอบ (Admin Approve Job) 🌟 ---
@@ -2025,13 +2038,6 @@ foreach($requests as $r) {
 
 
 
-                                                                        <!-- ปุ่มปิดงานทันที (กรณีแอดมินจัดการเสร็จแล้ว) -->
-                                    <button type="button" 
-                                            onclick="openAdminCompleteModal(<?php echo $req['requestId']; ?>, '<?php echo htmlspecialchars(addslashes($req['roomNumber'] ?? '')); ?>', '<?php echo htmlspecialchars(addslashes($req['category'] ?? '')); ?>')" 
-                                            class="w-32 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-lg text-[11px] font-bold transition flex items-center justify-center gap-1 cursor-pointer shadow-2xs">
-                                        <i data-lucide="check-circle" class="w-3 h-3 text-emerald-600"></i> ปิดงานเสร็จสิ้น
-                                    </button>
-
                                     <!-- ปุ่มลบทิ้ง -->
 
 
@@ -2087,13 +2093,6 @@ foreach($requests as $r) {
                                     </button>
 
 
-
-                                                                        <!-- ปุ่มจบงาน/ทำเครื่องหมายเสร็จสิ้น (Admin Complete) -->
-                                    <button type="button" 
-                                            onclick="openAdminCompleteModal(<?php echo $req['requestId']; ?>, '<?php echo htmlspecialchars(addslashes($req['roomNumber'] ?? '')); ?>', '<?php echo htmlspecialchars(addslashes($req['category'] ?? '')); ?>')" 
-                                            class="w-32 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-2xs cursor-pointer">
-                                        <i data-lucide="check-circle" class="w-3.5 h-3.5"></i> จบงาน/เสร็จสิ้น
-                                    </button>
 
                                     <!-- ดึงกลับเป็น Pending -->
 
@@ -4745,16 +4744,6 @@ foreach($requests as $r) {
 
 
                 actionsBox.appendChild(changeStaffBtn);
-
-                const completeBtn = document.createElement('button');
-                completeBtn.type = 'button';
-                completeBtn.className = 'px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer';
-                completeBtn.innerHTML = '<i data-lucide="check-circle" class="w-4 h-4"></i> จบงาน/เสร็จสิ้น';
-                completeBtn.onclick = function() {
-                    closeDetailModal();
-                    openAdminCompleteModal(data.requestId, data.roomNumber, data.category);
-                };
-                actionsBox.appendChild(completeBtn);
 
             } else if (data.status === 'Pending Approval') {
 
