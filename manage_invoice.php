@@ -1261,18 +1261,18 @@ if ($step === 2) {
                 <input type="number" step="1" min="0" max="9999" maxlength="4" inputmode="numeric" name="waterCurr" id="waterCurr" required placeholder="เลข 4 หลัก (เช่น 1234)" oninput="if(this.value.length > 4) this.value = this.value.slice(0, 4); calculateLiveTotal();" class="w-full px-3.5 py-2.5 bg-white border border-sky-300 ring-2 ring-sky-100 rounded-xl text-xs focus:ring-2 focus:ring-sky-500 outline-none font-mono font-bold text-slate-800 shadow-2xs">
               </div>
               <div>
-                <label class="block text-[11px] font-bold text-slate-600 mb-1 flex items-center justify-between">
-                  <span>ใช้ไป (หน่วย):</span>
-                  <span id="waterCostPreview" class="text-[10px] text-sky-700 font-bold">฿0.00</span>
-                </label>
+                <div class="flex items-center justify-between mb-1">
+                  <label class="block text-[11px] font-bold text-slate-600">ใช้ไป (หน่วย):</label>
+                  <span id="waterRateBadge" class="text-[10px] text-sky-800 bg-sky-100/90 border border-sky-200 px-2 py-0.5 rounded-full font-bold flex items-center gap-1 shadow-2xs">
+                    <i data-lucide="lock" class="w-3 h-3 text-sky-600"></i> ค่าน้ำต่อหน่วย: 18.00 บาท
+                  </span>
+                </div>
                 <div class="relative">
                   <input type="text" id="waterUnitsUsed" readonly value="0 หน่วย" class="w-full pl-3.5 pr-8 py-2.5 bg-sky-50/70 border border-sky-200/80 rounded-xl text-xs font-mono font-bold text-sky-950 outline-none select-none shadow-2xs">
                   <i data-lucide="calculator" class="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2"></i>
                 </div>
                 <div class="mt-1.5 flex justify-end">
-                  <span id="waterRateBadge" class="text-[11px] text-sky-800 bg-sky-100/90 border border-sky-200 px-2.5 py-0.5 rounded-full font-bold flex items-center gap-1 shadow-2xs">
-                    <i data-lucide="lock" class="w-3 h-3 text-sky-600"></i> ค่าน้ำต่อหน่วย: 18.00 บาท
-                  </span>
+                  <span id="waterCostPreview" class="text-xs text-sky-700 font-bold">฿0.00</span>
                 </div>
                 <input type="hidden" name="waterRate" id="waterRate" value="18.00">
               </div>
@@ -1310,18 +1310,18 @@ if ($step === 2) {
                 <input type="number" step="1" min="0" max="9999" maxlength="4" inputmode="numeric" name="electricCurr" id="electricCurr" required placeholder="เลข 4 หลัก (เช่น 5678)" oninput="if(this.value.length > 4) this.value = this.value.slice(0, 4); calculateLiveTotal();" class="w-full px-3.5 py-2.5 bg-white border border-amber-300 ring-2 ring-amber-100 rounded-xl text-xs focus:ring-2 focus:ring-amber-500 outline-none font-mono font-bold text-slate-800 shadow-2xs">
               </div>
               <div>
-                <label class="block text-[11px] font-bold text-slate-600 mb-1 flex items-center justify-between">
-                  <span>ใช้ไป (หน่วย):</span>
-                  <span id="electricCostPreview" class="text-[10px] text-amber-700 font-bold">฿0.00</span>
-                </label>
+                <div class="flex items-center justify-between mb-1">
+                  <label class="block text-[11px] font-bold text-slate-600">ใช้ไป (หน่วย):</label>
+                  <span id="electricRateBadge" class="text-[10px] text-amber-800 bg-amber-100/90 border border-amber-200 px-2 py-0.5 rounded-full font-bold flex items-center gap-1 shadow-2xs">
+                    <i data-lucide="lock" class="w-3 h-3 text-amber-600"></i> ค่าไฟต่อหน่วย: 8.00 บาท
+                  </span>
+                </div>
                 <div class="relative">
                   <input type="text" id="electricUnitsUsed" readonly value="0 หน่วย" class="w-full pl-3.5 pr-8 py-2.5 bg-amber-50/70 border border-amber-200/80 rounded-xl text-xs font-mono font-bold text-amber-950 outline-none select-none shadow-2xs">
                   <i data-lucide="calculator" class="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2"></i>
                 </div>
                 <div class="mt-1.5 flex justify-end">
-                  <span id="electricRateBadge" class="text-[11px] text-amber-800 bg-amber-100/90 border border-amber-200 px-2.5 py-0.5 rounded-full font-bold flex items-center gap-1 shadow-2xs">
-                    <i data-lucide="lock" class="w-3 h-3 text-amber-600"></i> ค่าไฟต่อหน่วย: 8.00 บาท
-                  </span>
+                  <span id="electricCostPreview" class="text-xs text-amber-700 font-bold">฿0.00</span>
                 </div>
                 <input type="hidden" name="electricRate" id="electricRate" value="8.00">
               </div>

@@ -43,6 +43,8 @@ $initials = strtoupper(mb_substr($tenantName, 0, 2, 'UTF-8'));
 
 
 $message = "";
+$showSuccessModal = false;
+$successModalData = [];
 
 
 
@@ -251,6 +253,16 @@ if (isset($_POST['submit_request'])) {
 
 
             $timeDisplay = !empty($preferredTime) ? $preferredTime : 'ตามสะดวกของช่าง';
+
+            $showSuccessModal = true;
+            $successModalData = [
+                'roomNumber'    => $roomNumber ?: '-',
+                'category'      => $category,
+                'prefDisplay'   => $prefDisplay,
+                'timeDisplay'   => $timeDisplay,
+                'submittedTime' => $submittedTime,
+                'allowEntry'    => $allowEntry,
+            ];
 
 
 
@@ -464,6 +476,24 @@ if (isset($_POST['submit_request'])) {
 
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
+    /* Success Modal Animations */
+    @keyframes modalBackdropFadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes modalCardPopIn {
+      0% { opacity: 0; transform: translateY(16px) scale(0.95); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes modalIconPulse {
+      0% { transform: scale(0.7); opacity: 0; }
+      60% { transform: scale(1.08); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .modal-backdrop-in { animation: modalBackdropFadeIn 0.22s ease-out forwards; }
+    .modal-card-in { animation: modalCardPopIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .modal-icon-in { animation: modalIconPulse 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both; }
+
 
 
   </style>
@@ -651,6 +681,8 @@ if (isset($_POST['submit_request'])) {
     </div>
 
 
+
+        <?php if (!empty($message) && empty($showSuccessModal)) echo $message; ?>
 
         <form action="" method="POST" enctype="multipart/form-data" class="p-6 sm:p-8 space-y-6">
 
@@ -1581,6 +1613,133 @@ if (isset($_POST['submit_request'])) {
         }
     });
   </script>
+
+  <?php if (!empty($showSuccessModal)): ?>
+  <!-- 🌟 Success Modal (ส่งเรื่องแจ้งซ่อมเรียบร้อยแล้ว) 🌟 -->
+  <div id="requestSuccessModal" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm modal-backdrop-in" role="dialog" aria-modal="true" aria-labelledby="successModalTitle">
+    <div id="requestSuccessCard" class="relative w-full max-w-md bg-white rounded-3xl border border-rose-100/90 shadow-2xl shadow-slate-900/20 overflow-hidden modal-card-in">
+      <!-- Top Decorative Header -->
+      <div class="relative px-6 pt-8 pb-6 bg-gradient-to-br from-emerald-50 via-teal-50/70 to-rose-50/50 border-b border-emerald-100/80 text-center overflow-hidden">
+        <div class="absolute -right-10 -top-10 w-36 h-36 bg-emerald-400/15 rounded-full blur-2xl pointer-events-none"></div>
+        <div class="absolute -left-10 -bottom-10 w-36 h-36 bg-rose-400/15 rounded-full blur-2xl pointer-events-none"></div>
+
+        <!-- Close Button -->
+        <button type="button" onclick="closeSuccessModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/80 hover:bg-white text-slate-400 hover:text-slate-700 border border-stone-200/80 flex items-center justify-center transition shadow-2xs cursor-pointer" aria-label="ปิดหน้าต่าง">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+
+        <!-- Animated Check Badge -->
+        <div class="relative inline-flex items-center justify-center mb-4 modal-icon-in">
+          <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-lg shadow-emerald-500/30 rotate-3">
+            <i data-lucide="check-circle-2" class="w-9 h-9 -rotate-3"></i>
+          </div>
+          <span class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-white border border-emerald-200 shadow-xs flex items-center justify-center text-emerald-600">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+          </span>
+        </div>
+
+        <h2 id="successModalTitle" class="text-xl sm:text-2xl font-display font-bold text-slate-900 tracking-tight">
+          ส่งเรื่องแจ้งซ่อมเรียบร้อยแล้ว!
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">
+          ข้อมูลคำขอของคุณถูกส่งไปยังนิติบุคคลแบบเรียลไทม์<br>เจ้าหน้าที่จะตรวจสอบและดำเนินการโดยเร็วที่สุด
+        </p>
+      </div>
+
+      <!-- Request Summary Body -->
+      <div class="p-6 space-y-5">
+        <div class="bg-stone-50/90 border border-stone-200/80 rounded-2xl p-4 space-y-2.5 text-xs sm:text-sm">
+          <div class="flex items-center justify-between gap-3">
+            <span class="text-slate-500 flex items-center gap-1.5 shrink-0">
+              <i data-lucide="door-open" class="w-4 h-4 text-rose-500"></i> ห้องพัก
+            </span>
+            <span class="font-bold text-slate-800 text-right">ห้อง <?php echo htmlspecialchars($successModalData['roomNumber']); ?></span>
+          </div>
+          <div class="h-px bg-stone-200/70"></div>
+          <div class="flex items-center justify-between gap-3">
+            <span class="text-slate-500 flex items-center gap-1.5 shrink-0">
+              <i data-lucide="wrench" class="w-4 h-4 text-amber-500"></i> ประเภทงาน
+            </span>
+            <span class="font-bold text-slate-800 text-right truncate"><?php echo htmlspecialchars($successModalData['category']); ?></span>
+          </div>
+          <div class="h-px bg-stone-200/70"></div>
+          <div class="flex items-start justify-between gap-3">
+            <span class="text-slate-500 flex items-center gap-1.5 shrink-0">
+              <i data-lucide="calendar-clock" class="w-4 h-4 text-emerald-600"></i> เวลานัดหมาย
+            </span>
+            <div class="text-right">
+              <div class="font-bold text-emerald-800"><?php echo htmlspecialchars($successModalData['prefDisplay']); ?></div>
+              <div class="text-[11px] text-slate-500 mt-0.5"><?php echo htmlspecialchars($successModalData['timeDisplay']); ?></div>
+            </div>
+          </div>
+          <div class="h-px bg-stone-200/70"></div>
+          <div class="flex items-center justify-between gap-3">
+            <span class="text-slate-500 flex items-center gap-1.5 shrink-0">
+              <i data-lucide="clock" class="w-4 h-4 text-slate-400"></i> เวลาที่ส่งเรื่อง
+            </span>
+            <span class="font-medium text-slate-700 text-right"><?php echo htmlspecialchars($successModalData['submittedTime']); ?></span>
+          </div>
+          <div class="h-px bg-stone-200/70"></div>
+          <div class="flex items-center justify-between gap-3">
+            <span class="text-slate-500 flex items-center gap-1.5 shrink-0">
+              <i data-lucide="badge-check" class="w-4 h-4 text-emerald-600"></i> สถานะ
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200/80">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span> รอดำเนินการ
+            </span>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="space-y-2.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <a href="tenant_request_history.php" class="w-full py-2.5 px-4 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white rounded-xl text-xs sm:text-sm font-bold shadow-md shadow-emerald-600/20 hover:shadow-lg transition flex items-center justify-center gap-1.5 active:scale-[0.98]">
+              <i data-lucide="history" class="w-4 h-4"></i> ดูประวัติงานซ่อม
+            </a>
+            <a href="tenant_dashboard.php" class="w-full py-2.5 px-4 bg-white hover:bg-rose-50/50 text-slate-700 border border-stone-200 hover:border-rose-200 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 shadow-2xs active:scale-[0.98]">
+              <i data-lucide="layout-dashboard" class="w-4 h-4 text-rose-500"></i> หน้าแดชบอร์ด
+            </a>
+          </div>
+          <button type="button" onclick="closeSuccessModal()" class="w-full py-2.5 px-4 text-xs font-semibold text-slate-500 hover:text-slate-800 hover:bg-stone-100/80 rounded-xl transition cursor-pointer">
+            ปิดหน้าต่าง / แจ้งซ่อมรายการอื่นต่อ
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      const modal = document.getElementById('requestSuccessModal');
+      if (!modal) return;
+
+      document.body.classList.add('overflow-hidden');
+      if (typeof lucide !== 'undefined') {
+        lucide.createIcons();
+      }
+
+      window.closeSuccessModal = function() {
+        modal.classList.add('opacity-0', 'transition-opacity', 'duration-200');
+        document.body.classList.remove('overflow-hidden');
+        setTimeout(function() {
+          modal.remove();
+        }, 200);
+      };
+
+      modal.addEventListener('click', function(e) {
+        if (e.target === modal) {
+          closeSuccessModal();
+        }
+      });
+
+      document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && document.getElementById('requestSuccessModal')) {
+          closeSuccessModal();
+        }
+      });
+    })();
+  </script>
+  <?php endif; ?>
 
 </body>
 
