@@ -108,6 +108,17 @@ if (isset($_POST['create_lease'])) {
         if (!in_array($vehicleType, ['Car', 'Motorcycle', 'EV', 'Other'])) {
             $vehicleType = 'Car';
         }
+
+        $vehiclePlate2 = trim($_POST['vehiclePlate2'] ?? '');
+        $vehicleProvince2 = trim($_POST['vehicleProvince2'] ?? '');
+        $vehicleType2 = trim($_POST['vehicleType2'] ?? 'Car');
+        if (!in_array($vehicleType2, ['Car', 'Motorcycle', 'EV', 'Other'])) {
+            $vehicleType2 = 'Car';
+        }
+
+        if (empty($vehiclePlate) || empty($vehicleProvince)) {
+            $message = "<div class='bg-rose-50 border-l-4 border-rose-500 text-rose-700 p-4 mb-6 rounded-md shadow-sm'><p class='font-bold'>⚠️ ข้อมูลยานพาหนะไม่ครบถ้วน</p><p class='text-sm'>กรุณากรอกป้ายทะเบียนและจังหวัดของยานพาหนะคันหลักที่ 1 (จำเป็นต้องกรอก)</p></div>";
+        } else {
         $parkingPlan = trim($_POST['parkingPlan'] ?? 'None');
         // ล็อกเรทค่าที่จอดรถ: None = 0, Monthly = 100, Yearly = 1,200 (คำนวณ 100 * 12 เดือน)
         $parkingFee = 0.00;
@@ -139,16 +150,32 @@ if (isset($_POST['create_lease'])) {
             $stmtRoom =$conn->prepare("UPDATE Room SET status = 'Occupied' WHERE roomId = ?");
             $stmtRoom->execute([$roomId]);
 
-            // 🌟 หากมีการระบุทะเบียนรถคันแรก ให้ลงทะเบียนในระบบที่จอดรถ (parking_requests) อัตโนมัติพร้อมประเภทและจังหวัด
-            if (!empty($vehiclePlate)) {
-                try {
-                    $stmtInitCar = $conn->prepare("
-                        INSERT INTO parking_requests 
-                        (tenantId, roomId, currentPlate, additionalPlate, vehicleType, province, reason, status, adminRemark, approvedAt) 
-                        VALUES (?, ?, ?, ?, ?, ?, 'ยานพาหนะคันแรกตามสัญญาเช่าห้องพัก', 'Approved', 'อนุมัติพร้อมเปิดสัญญาเช่าห้องพัก', NOW())
-                    ");
-                    $stmtInitCar->execute([$tenantId, $roomId, $vehiclePlate, $vehiclePlate, $vehicleType, $vehicleProvince]);
-                } catch(PDOException $e) {}
+            // 🌟 ลงทะเบียนยานพาหนะคันหลัก (สูงสุด 2 คันต่อห้อง) ในระบบที่จอดรถ (parking_requests) อัตโนมัติ
+            $primaryVehicles = [
+                [
+                    'plate' => $vehiclePlate,
+                    'province' => $vehicleProvince,
+                    'type' => $vehicleType,
+                    'reason' => 'ยานพาหนะคันหลักที่ 1 ตามสัญญาเช่าห้องพัก',
+                ],
+                [
+                    'plate' => $vehiclePlate2,
+                    'province' => $vehicleProvince2,
+                    'type' => $vehicleType2,
+                    'reason' => 'ยานพาหนะคันหลักที่ 2 ตามสัญญาเช่าห้องพัก',
+                ],
+            ];
+            $stmtInitCar = $conn->prepare("
+                INSERT INTO parking_requests 
+                (tenantId, roomId, currentPlate, additionalPlate, vehicleType, province, reason, status, adminRemark, approvedAt) 
+                VALUES (?, ?, ?, ?, ?, ?, ?, 'Approved', 'อนุมัติพร้อมเปิดสัญญาเช่าห้องพัก', NOW())
+            ");
+            foreach ($primaryVehicles as $pv) {
+                if (!empty($pv['plate'])) {
+                    try {
+                        $stmtInitCar->execute([$tenantId, $roomId, $pv['plate'], $pv['plate'], $pv['type'], $pv['province'], $pv['reason']]);
+                    } catch(PDOException $e) {}
+                }
             }
 
             // 🌟 ตรวจสอบและบันทึกรายการเช็คลิสต์อุปกรณ์ตามที่แอดมินติ๊กเลือกจริง
@@ -230,6 +257,7 @@ if (isset($_POST['create_lease'])) {
             );
         } catch(PDOException $e) {
             $conn->rollBack();$message = "<div class='bg-rose-50 border-l-4 border-rose-500 text-rose-700 p-4 mb-6 rounded-md shadow-sm'><p class='font-bold'>❌ เกิดข้อผิดพลาด</p><p class='text-sm'>" . $e->getMessage() . "</p></div>";
+        }
         }
         }
     }
@@ -484,75 +512,151 @@ try {
                         <span id="emailWarn" class="text-[11px] text-rose-500 font-semibold mt-1 hidden block"></span>
                         <span class="text-[10px] text-slate-400 mt-1 block">*ใช้สำหรับส่งข้อมูลเข้าสู่ระบบและแจ้งเตือนบิล</span>
                     </div>
-                    <!-- 🌟 ข้อมูลยานพาหนะคันแรก (ประเภทรถ, ป้ายทะเบียน & จังหวัด จัดช่องตรงกันเป๊ะ) 🌟 -->
-                    <div class="sm:col-span-2 p-4 rounded-2xl bg-cyan-50/40 border border-cyan-100">
-                        <div class="flex items-center justify-between pb-2.5 mb-3 border-b border-cyan-100/80">
-                            <div class="flex items-center gap-2">
-                                <span class="w-6 h-6 rounded-lg bg-cyan-100 text-cyan-700 flex items-center justify-center shrink-0">
-                                    <i data-lucide="car" class="w-3.5 h-3.5"></i>
+                    <!-- 🌟 ข้อมูลยานพาหนะคันหลัก (เพิ่มได้สูงสุด 2 คันต่อห้อง: คันที่ 1 จำเป็นต้องกรอก / คันที่ 2 ไม่จำเป็นต้องกรอก) 🌟 -->
+                    <div class="sm:col-span-2 space-y-4">
+                        <!-- คันหลักที่ 1 (จำเป็นต้องกรอก) -->
+                        <div class="p-4 rounded-2xl bg-cyan-50/40 border border-cyan-200/80">
+                            <div class="flex items-center justify-between gap-2 pb-2.5 mb-3 border-b border-cyan-100/80 flex-wrap">
+                                <div class="flex items-center gap-2">
+                                    <span class="w-6 h-6 rounded-lg bg-cyan-100 text-cyan-700 flex items-center justify-center shrink-0">
+                                        <i data-lucide="car" class="w-3.5 h-3.5"></i>
+                                    </span>
+                                    <span class="text-xs font-bold text-slate-800">ข้อมูลยานพาหนะคันหลักที่ 1</span>
+                                </div>
+                                <span class="text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-0.5 rounded-full shrink-0">
+                                    * จำเป็นต้องกรอก
                                 </span>
-                                <span class="text-xs font-bold text-slate-800">ข้อมูลยานพาหนะคันแรก (คันหลัก)</span>
                             </div>
-                            <span class="text-[10px] font-medium text-cyan-700 bg-cyan-50 border border-cyan-200/80 px-2.5 py-0.5 rounded-full shrink-0">
-                                เว้นว่างได้ถ้าไม่มีรถ
-                            </span>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 items-start">
+                                <!-- ช่องที่ 1: ประเภทของรถ -->
+                                <div class="flex flex-col">
+                                    <label class="h-5 flex items-center gap-1.5 text-xs font-bold text-slate-700 mb-1.5 whitespace-nowrap">
+                                        <i data-lucide="tag" class="w-3.5 h-3.5 text-cyan-600 shrink-0"></i>
+                                        <span>ประเภทของรถ <span class="text-rose-500">*</span></span>
+                                    </label>
+                                    <div class="flex items-center rounded-xl overflow-hidden border border-slate-200 bg-white focus-within:border-cyan-500 focus-within:ring-2 focus-within:ring-cyan-500/20 transition shadow-2xs h-[42px]">
+                                        <span id="vehicleTypeIconContainer" class="inline-flex items-center justify-center px-3 bg-slate-50 text-cyan-700 border-r border-slate-200 text-sm select-none shrink-0 min-w-[42px] h-full">
+                                            <i id="vehicleTypeAddonIcon" data-lucide="car" class="w-4 h-4"></i>
+                                        </span>
+                                        <select name="vehicleType" id="vehicleTypeInput" required onchange="handleVehicleTypeChange(this.value, 'vehicleTypeIconContainer')"
+                                            class="!w-full !border-0 !rounded-none !bg-transparent text-xs font-semibold text-slate-800 focus:!ring-0 focus:!outline-none cursor-pointer h-full"
+                                            style="padding: 0 0.75rem !important; margin: 0 !important; height: 100% !important;">
+                                            <option value="Car">🚗 รถยนต์ (Car)</option>
+                                            <option value="Motorcycle">🛵 มอเตอร์ไซค์</option>
+                                            <option value="EV">⚡ รถไฟฟ้า (EV)</option>
+                                            <option value="Other">🚐 อื่นๆ (Other)</option>
+                                        </select>
+                                    </div>
+                                    <span class="text-[10px] text-slate-400 mt-1.5 block h-4 leading-4 truncate" title="เลือกประเภทรถคันหลักที่ 1">*เลือกประเภทรถ</span>
+                                </div>
+
+                                <!-- ช่องที่ 2: ป้ายทะเบียนรถ -->
+                                <div class="flex flex-col">
+                                    <label class="h-5 flex items-center gap-1.5 text-xs font-bold text-slate-700 mb-1.5 whitespace-nowrap">
+                                        <i data-lucide="car-front" class="w-3.5 h-3.5 text-cyan-600 shrink-0"></i>
+                                        <span>ป้ายทะเบียนรถ <span class="text-rose-500">*</span></span>
+                                    </label>
+                                    <div class="flex items-center rounded-xl overflow-hidden border border-slate-200 bg-white focus-within:border-cyan-500 focus-within:ring-2 focus-within:ring-cyan-500/20 transition shadow-2xs h-[42px]">
+                                        <span class="inline-flex items-center justify-center px-3 bg-slate-50 text-cyan-700 border-r border-slate-200 text-sm select-none shrink-0 min-w-[42px] h-full">
+                                            <i data-lucide="hash" class="w-4 h-4"></i>
+                                        </span>
+                                        <input type="text" name="vehiclePlate" id="vehiclePlateInput" required placeholder="เช่น 26 กค 46"
+                                            class="!w-full !border-0 !rounded-none !bg-transparent text-xs font-semibold text-slate-800 focus:!ring-0 focus:!outline-none h-full"
+                                            style="padding: 0 0.75rem !important; margin: 0 !important; height: 100% !important;">
+                                    </div>
+                                    <span class="text-[10px] text-slate-400 mt-1.5 block h-4 leading-4 truncate" title="หมวดอักษรและหมายเลขทะเบียน">*หมวดอักษรและเลขทะเบียน</span>
+                                </div>
+
+                                <!-- ช่องที่ 3: จังหวัดของป้ายทะเบียน -->
+                                <div class="flex flex-col">
+                                    <label class="h-5 flex items-center gap-1.5 text-xs font-bold text-slate-700 mb-1.5 whitespace-nowrap">
+                                        <i data-lucide="map-pin" class="w-3.5 h-3.5 text-rose-500 shrink-0"></i>
+                                        <span>จังหวัดของป้าย <span class="text-rose-500">*</span></span>
+                                    </label>
+                                    <div class="flex items-center rounded-xl overflow-hidden border border-slate-200 bg-white focus-within:border-cyan-500 focus-within:ring-2 focus-within:ring-cyan-500/20 transition shadow-2xs h-[42px]">
+                                        <span class="inline-flex items-center justify-center px-3 bg-slate-50 text-rose-500 border-r border-slate-200 text-sm select-none shrink-0 min-w-[42px] h-full">
+                                            <i data-lucide="map-pin" class="w-4 h-4"></i>
+                                        </span>
+                                        <input type="text" name="vehicleProvince" id="vehicleProvinceInput" required list="thaiProvincesList" placeholder="เช่น กรุงเทพมหานคร"
+                                            class="!w-full !border-0 !rounded-none !bg-transparent text-xs font-semibold text-slate-800 focus:!ring-0 focus:!outline-none h-full"
+                                            style="padding: 0 0.75rem !important; margin: 0 !important; height: 100% !important;">
+                                    </div>
+                                    <span class="text-[10px] text-slate-400 mt-1.5 block h-4 leading-4 truncate" title="เลือกจังหวัดตามป้ายทะเบียน">*จังหวัดตามป้ายทะเบียน</span>
+                                </div>
+                            </div>
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 items-start">
-                            <!-- ช่องที่ 1: ประเภทของรถ -->
-                            <div class="flex flex-col">
-                                <label class="h-5 flex items-center gap-1.5 text-xs font-bold text-slate-700 mb-1.5 whitespace-nowrap">
-                                    <i data-lucide="tag" class="w-3.5 h-3.5 text-cyan-600 shrink-0"></i>
-                                    <span>ประเภทของรถ</span>
-                                </label>
-                                <div class="flex items-center rounded-xl overflow-hidden border border-slate-200 bg-white focus-within:border-cyan-500 focus-within:ring-2 focus-within:ring-cyan-500/20 transition shadow-2xs h-[42px]">
-                                    <span id="vehicleTypeIconContainer" class="inline-flex items-center justify-center px-3 bg-slate-50 text-cyan-700 border-r border-slate-200 text-sm select-none shrink-0 min-w-[42px] h-full">
-                                        <i id="vehicleTypeAddonIcon" data-lucide="car" class="w-4 h-4"></i>
+                        <!-- คันหลักที่ 2 (ไม่จำเป็นต้องกรอก) -->
+                        <div class="p-4 rounded-2xl bg-slate-50/70 border border-slate-200/90">
+                            <div class="flex items-center justify-between gap-2 pb-2.5 mb-3 border-b border-slate-200/70 flex-wrap">
+                                <div class="flex items-center gap-2">
+                                    <span class="w-6 h-6 rounded-lg bg-slate-200/80 text-slate-700 flex items-center justify-center shrink-0">
+                                        <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
                                     </span>
-                                    <select name="vehicleType" id="vehicleTypeInput" onchange="handleVehicleTypeChange(this.value)"
-                                        class="!w-full !border-0 !rounded-none !bg-transparent text-xs font-semibold text-slate-800 focus:!ring-0 focus:!outline-none cursor-pointer h-full"
-                                        style="padding: 0 0.75rem !important; margin: 0 !important; height: 100% !important;">
-                                        <option value="Car">🚗 รถยนต์ (Car)</option>
-                                        <option value="Motorcycle">🛵 มอเตอร์ไซค์</option>
-                                        <option value="EV">⚡ รถไฟฟ้า (EV)</option>
-                                        <option value="Other">🚐 อื่นๆ (Other)</option>
-                                    </select>
+                                    <span class="text-xs font-bold text-slate-800">ข้อมูลยานพาหนะคันหลักที่ 2 (เพิ่มเติม)</span>
                                 </div>
-                                <span class="text-[10px] text-slate-400 mt-1.5 block h-4 leading-4 truncate" title="เลือกประเภทรถคันแรก">*เลือกประเภทรถ</span>
+                                <span class="text-[10px] font-medium text-slate-600 bg-white border border-slate-200 px-2.5 py-0.5 rounded-full shrink-0">
+                                    ไม่จำเป็นต้องกรอก (ถ้ามีคันเดียวเว้นว่างได้)
+                                </span>
                             </div>
 
-                            <!-- ช่องที่ 2: ป้ายทะเบียนรถ -->
-                            <div class="flex flex-col">
-                                <label class="h-5 flex items-center gap-1.5 text-xs font-bold text-slate-700 mb-1.5 whitespace-nowrap">
-                                    <i data-lucide="car-front" class="w-3.5 h-3.5 text-cyan-600 shrink-0"></i>
-                                    <span>ป้ายทะเบียนรถ</span>
-                                </label>
-                                <div class="flex items-center rounded-xl overflow-hidden border border-slate-200 bg-white focus-within:border-cyan-500 focus-within:ring-2 focus-within:ring-cyan-500/20 transition shadow-2xs h-[42px]">
-                                    <span class="inline-flex items-center justify-center px-3 bg-slate-50 text-cyan-700 border-r border-slate-200 text-sm select-none shrink-0 min-w-[42px] h-full">
-                                        <i data-lucide="hash" class="w-4 h-4"></i>
-                                    </span>
-                                    <input type="text" name="vehiclePlate" id="vehiclePlateInput" placeholder="เช่น 26 กค 46"
-                                        class="!w-full !border-0 !rounded-none !bg-transparent text-xs font-semibold text-slate-800 focus:!ring-0 focus:!outline-none h-full"
-                                        style="padding: 0 0.75rem !important; margin: 0 !important; height: 100% !important;">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 items-start">
+                                <!-- ช่องที่ 1: ประเภทของรถคันที่ 2 -->
+                                <div class="flex flex-col">
+                                    <label class="h-5 flex items-center gap-1.5 text-xs font-bold text-slate-700 mb-1.5 whitespace-nowrap">
+                                        <i data-lucide="tag" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i>
+                                        <span>ประเภทของรถ</span>
+                                    </label>
+                                    <div class="flex items-center rounded-xl overflow-hidden border border-slate-200 bg-white focus-within:border-cyan-500 focus-within:ring-2 focus-within:ring-cyan-500/20 transition shadow-2xs h-[42px]">
+                                        <span id="vehicleTypeIconContainer2" class="inline-flex items-center justify-center px-3 bg-slate-50 text-slate-600 border-r border-slate-200 text-sm select-none shrink-0 min-w-[42px] h-full">
+                                            <i data-lucide="car" class="w-4 h-4"></i>
+                                        </span>
+                                        <select name="vehicleType2" id="vehicleTypeInput2" onchange="handleVehicleTypeChange(this.value, 'vehicleTypeIconContainer2')"
+                                            class="!w-full !border-0 !rounded-none !bg-transparent text-xs font-semibold text-slate-800 focus:!ring-0 focus:!outline-none cursor-pointer h-full"
+                                            style="padding: 0 0.75rem !important; margin: 0 !important; height: 100% !important;">
+                                            <option value="Car">🚗 รถยนต์ (Car)</option>
+                                            <option value="Motorcycle">🛵 มอเตอร์ไซค์</option>
+                                            <option value="EV">⚡ รถไฟฟ้า (EV)</option>
+                                            <option value="Other">🚐 อื่นๆ (Other)</option>
+                                        </select>
+                                    </div>
+                                    <span class="text-[10px] text-slate-400 mt-1.5 block h-4 leading-4 truncate" title="เลือกประเภทรถคันที่ 2">เลือกเฉพาะกรณีมีคันที่ 2</span>
                                 </div>
-                                <span class="text-[10px] text-slate-400 mt-1.5 block h-4 leading-4 truncate" title="หมวดอักษรและหมายเลขทะเบียน">*หมวดอักษรและเลขทะเบียน</span>
-                            </div>
 
-                            <!-- ช่องที่ 3: จังหวัดของป้ายทะเบียน -->
-                            <div class="flex flex-col">
-                                <label class="h-5 flex items-center gap-1.5 text-xs font-bold text-slate-700 mb-1.5 whitespace-nowrap">
-                                    <i data-lucide="map-pin" class="w-3.5 h-3.5 text-rose-500 shrink-0"></i>
-                                    <span>จังหวัดของป้าย</span>
-                                </label>
-                                <div class="flex items-center rounded-xl overflow-hidden border border-slate-200 bg-white focus-within:border-cyan-500 focus-within:ring-2 focus-within:ring-cyan-500/20 transition shadow-2xs h-[42px]">
-                                    <span class="inline-flex items-center justify-center px-3 bg-slate-50 text-rose-500 border-r border-slate-200 text-sm select-none shrink-0 min-w-[42px] h-full">
-                                        <i data-lucide="map-pin" class="w-4 h-4"></i>
-                                    </span>
-                                    <input type="text" name="vehicleProvince" id="vehicleProvinceInput" list="thaiProvincesList" placeholder="เช่น กรุงเทพมหานคร"
-                                        class="!w-full !border-0 !rounded-none !bg-transparent text-xs font-semibold text-slate-800 focus:!ring-0 focus:!outline-none h-full"
-                                        style="padding: 0 0.75rem !important; margin: 0 !important; height: 100% !important;">
+                                <!-- ช่องที่ 2: ป้ายทะเบียนรถคันที่ 2 -->
+                                <div class="flex flex-col">
+                                    <label class="h-5 flex items-center gap-1.5 text-xs font-bold text-slate-700 mb-1.5 whitespace-nowrap">
+                                        <i data-lucide="car-front" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i>
+                                        <span>ป้ายทะเบียนรถ</span>
+                                    </label>
+                                    <div class="flex items-center rounded-xl overflow-hidden border border-slate-200 bg-white focus-within:border-cyan-500 focus-within:ring-2 focus-within:ring-cyan-500/20 transition shadow-2xs h-[42px]">
+                                        <span class="inline-flex items-center justify-center px-3 bg-slate-50 text-slate-500 border-r border-slate-200 text-sm select-none shrink-0 min-w-[42px] h-full">
+                                            <i data-lucide="hash" class="w-4 h-4"></i>
+                                        </span>
+                                        <input type="text" name="vehiclePlate2" id="vehiclePlateInput2" placeholder="เว้นว่างได้หากไม่มี"
+                                            class="!w-full !border-0 !rounded-none !bg-transparent text-xs font-semibold text-slate-800 focus:!ring-0 focus:!outline-none h-full"
+                                            style="padding: 0 0.75rem !important; margin: 0 !important; height: 100% !important;">
+                                    </div>
+                                    <span class="text-[10px] text-slate-400 mt-1.5 block h-4 leading-4 truncate" title="หมวดอักษรและหมายเลขทะเบียน">เว้นว่างได้หากมีคันเดียว</span>
                                 </div>
-                                <span class="text-[10px] text-slate-400 mt-1.5 block h-4 leading-4 truncate" title="เลือกจังหวัดตามป้ายทะเบียน">*จังหวัดตามป้ายทะเบียน</span>
+
+                                <!-- ช่องที่ 3: จังหวัดของป้ายทะเบียนคันที่ 2 -->
+                                <div class="flex flex-col">
+                                    <label class="h-5 flex items-center gap-1.5 text-xs font-bold text-slate-700 mb-1.5 whitespace-nowrap">
+                                        <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                                        <span>จังหวัดของป้าย</span>
+                                    </label>
+                                    <div class="flex items-center rounded-xl overflow-hidden border border-slate-200 bg-white focus-within:border-cyan-500 focus-within:ring-2 focus-within:ring-cyan-500/20 transition shadow-2xs h-[42px]">
+                                        <span class="inline-flex items-center justify-center px-3 bg-slate-50 text-slate-400 border-r border-slate-200 text-sm select-none shrink-0 min-w-[42px] h-full">
+                                            <i data-lucide="map-pin" class="w-4 h-4"></i>
+                                        </span>
+                                        <input type="text" name="vehicleProvince2" id="vehicleProvinceInput2" list="thaiProvincesList" placeholder="เว้นว่างได้หากไม่มี"
+                                            class="!w-full !border-0 !rounded-none !bg-transparent text-xs font-semibold text-slate-800 focus:!ring-0 focus:!outline-none h-full"
+                                            style="padding: 0 0.75rem !important; margin: 0 !important; height: 100% !important;">
+                                    </div>
+                                    <span class="text-[10px] text-slate-400 mt-1.5 block h-4 leading-4 truncate" title="เลือกจังหวัดตามป้ายทะเบียน">จังหวัดตามป้ายทะเบียน (ถ้ามี)</span>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -880,8 +984,8 @@ try {
   <script>
     lucide.createIcons();
 
-    function handleVehicleTypeChange(type) {
-        const iconContainer = document.getElementById('vehicleTypeIconContainer');
+    function handleVehicleTypeChange(type, containerId = 'vehicleTypeIconContainer') {
+        const iconContainer = document.getElementById(containerId);
         if (!iconContainer) return;
         let iconName = 'car';
         if (type === 'Motorcycle') iconName = 'bike';

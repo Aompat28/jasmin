@@ -1178,7 +1178,8 @@ if ($step === 2) {
             </div>
           </div>
 
-          <!-- 🌟 ตัวช่วยดึงข้อมูลจากบิลเก่า (Quick Copy / Auto-fill from Past Invoices) 🌟 -->
+          <?php if (!empty($presetReqId)): ?>
+          <!-- 🌟 ตัวช่วยดึงข้อมูลจากบิลเก่า (แสดงเฉพาะกรณีออกบิลจากคำขอบิลย้อนหลัง) 🌟 -->
           <div id="pastInvoiceHelperBox" class="p-4 sm:p-5 bg-gradient-to-r from-indigo-50/90 via-purple-50/40 to-indigo-50/90 rounded-2xl border border-indigo-200/80 shadow-xs space-y-3 hidden transition-all">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div class="flex items-center gap-2.5">
@@ -1229,6 +1230,7 @@ if ($step === 2) {
               <span class="text-[11px] text-emerald-600 font-normal shrink-0">สามารถแก้ไขตัวเลขในฟอร์มด้านล่างเพิ่มเติมได้</span>
             </div>
           </div>
+          <?php endif; ?>
 
           <!-- แถวที่ 2: ค่าน้ำประปา -->
           <div class="p-5 bg-sky-50/50 rounded-2xl border border-sky-100">
@@ -3190,6 +3192,13 @@ if ($step === 2) {
       
       if (!roomSelect || !helperBox) return;
       if (noticeBox) noticeBox.classList.add('hidden');
+
+      const presetReqInput = document.getElementById('presetReqId');
+      const hasRetroReq = presetReqInput && String(presetReqInput.value || '').trim() !== '';
+      if (!hasRetroReq) {
+        helperBox.classList.add('hidden');
+        return;
+      }
       
       const roomId = roomSelect.value;
       if (!roomId) {

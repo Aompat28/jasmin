@@ -1005,9 +1005,6 @@ $activeTab = isset($_GET['tab']) && $_GET['tab'] === 'history' ? 'history' : 're
           <i data-lucide="x" class="w-4 h-4"></i> ขอยกเลิกคำขอนี้
         </button>
       </div>
-      <button type="button" onclick="closeDetailModal()" class="px-6 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm transition cursor-pointer ml-auto">
-        ปิดหน้าต่าง
-      </button>
     </div>
 
   </div>

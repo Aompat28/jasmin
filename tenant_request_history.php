@@ -3591,8 +3591,8 @@ foreach ($requests as $r) {
 
         preview.src = cleanUrl;
         if (title) title.textContent = titleText || 'ดูรูปภาพ';
+        modal.style.display = '';
         modal.classList.remove('hidden');
-        modal.style.display = 'flex';
         if (window.lucide && typeof lucide.createIcons === 'function') {
             lucide.createIcons();
         }
@@ -3605,17 +3605,16 @@ foreach ($requests as $r) {
 
 
     function closeImageModal() {
-
-
-
-        document.getElementById('imagePreviewModal').classList.add('hidden');
-
-
-
-        document.getElementById('previewImage').src = ''; 
-
-
-
+        const modal = document.getElementById('imagePreviewModal');
+        const preview = document.getElementById('previewImage');
+        if (modal) {
+            modal.classList.add('hidden');
+            modal.style.display = '';
+        }
+        if (preview) {
+            preview.onerror = null;
+            preview.removeAttribute('src');
+        }
     }
 
 
